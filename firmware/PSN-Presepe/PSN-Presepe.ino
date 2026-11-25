@@ -3529,7 +3529,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "colore     = 100,90,60\n"
   "accendi    = GIORNO 0 - GIORNO 0          ; sempre accesa: piena dall'inizio del ciclo...\n"
   "spegni     = ALBA 99 - ALBA 100           ; ...fino all'ultimo 1 % dell'alba\n"
-  "modo       = scintilla\n"
+  "modo       = insieme                      ; tutte le stelle insieme, luce fissa\n"
   "\n"
   "[SISTEMA]\n"
   "; Avvio rapido. 1 = dopo la schermata iniziale \"by Vanni\" (3 s, sempre presente:\n"
