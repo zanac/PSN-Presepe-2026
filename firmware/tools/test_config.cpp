@@ -53,7 +53,8 @@ int main(int argc, char **argv) {
     }
     PresepeConfig e; cfgDefault(e); cfgParseBuffer(e, u.c_str());
     CHECK(e.errori == 0 && e.numCostellazioni == 2 && e.cost[0].n == 7 && e.cost[0].modo == COST_UNA_ALLA_VOLTA &&
-          e.cost[1].n == 11 && e.cost[1].haColore && e.cost[1].modo == COST_INSIEME);
+          e.cost[1].n == 11 && e.cost[1].haColore && e.cost[1].modo == COST_TREMOLIO_SFALSATO &&
+          e.cost[1].trMin == 70 && e.cost[1].trMax == 100 && e.cost[1].periodoMs == 3000);
     // as shipped: the Cometa is active (11 stars of STELLE_01), lit from the start of the cycle to
     // the last 1 % of the dawn, at 80 %
     CHECK(c.wifiAbilitato == 3 && std::strcmp(c.wifiSsid, "wifi_presepe") == 0 && std::strcmp(c.wifiPassword, "presepe2026") == 0);
@@ -206,6 +207,23 @@ int main(int argc, char **argv) {
     PresepeConfig o; cfgDefault(o);
     cfgParseBuffer(o, "[COSTELLAZIONI]\ncostellazione = 70 | 01:3\n");
     CHECK(o.numCostellazioni == 0 && o.errori == 2);
+  }
+
+  // 5d. tremolio keys: "min - max" (min <= max, 0..100), periodo 200..60000 ms, the two modes
+  {
+    PresepeConfig c; cfgDefault(c);
+    cfgParseBuffer(c,
+      "[COSTELLAZIONE]\nstelle = 01:1\n"
+      "modo = tremolio_sfalsato\ntremolio = 70 - 100\nperiodo = 4500\n"   // 3..5 ok
+      "tremolio = 80 - 60\n"                                              // 6: min over max
+      "tremolio = 50\n"                                                   // 7: no range
+      "tremolio = 0 - 101\n"                                              // 8: over 100
+      "periodo = 100\n"                                                   // 9: under 200 ms
+      "modo = tremolio\n"                                                 // 10: unknown mode
+      "[COSTELLAZIONE]\nstelle = 01:2\nmodo = TREMOLIO_TUTTE\n");
+    CHECK(c.numCostellazioni == 2 && c.cost[0].modo == COST_TREMOLIO_SFALSATO && c.cost[0].trMin == 70 && c.cost[0].trMax == 100 &&
+          c.cost[0].periodoMs == 4500 && c.cost[1].modo == COST_TREMOLIO_TUTTE && c.cost[1].trMin == 50 && c.cost[1].periodoMs == 3000);
+    CHECK(c.errori == 5 && c.primaRigaErrata == 6);
   }
 
   // 6. event table capacity (64) and over-long line

@@ -107,6 +107,33 @@ int main() {
   posStelle = pos(CFG_GIORNO, 5);  mostraStelle(0, 0.0f); CHECK(stelle01.px[9] == Adafruit_NeoPixel::Color(100, 0, 50));
   posStelle = pos(CFG_GIORNO, 15); mostraStelle(0, 0.0f); CHECK(rosso(stelle01.px[9]) > 0 && rosso(stelle01.px[9]) < 100);
   posStelle = pos(CFG_GIORNO, 30); mostraStelle(0, 0.0f); CHECK(stelle01.px[9] == 0);
+  // tremolio: never dark, between tremolio min and max % of the luminosity; "tutte" in step,
+  // "sfalsato" each star on its own
+  {
+    PresepeConfig salva = cfg;
+    cfgDefault(cfg);
+    cfgParseBuffer(cfg,
+      "[STELLE_01]\nnumero = 20\nattive = 0\ncolore = 100,100,100\n"
+      "[COSTELLAZIONE]\nstelle = 01:1-3\nluminosita = 200\nmodo = tremolio_tutte\ntremolio = 70 - 100\nperiodo = 2000\n"
+      "accendi = GIORNO 0 - GIORNO 0\nspegni = ALBA 99 - ALBA 100\n"
+      "[COSTELLAZIONE]\nstelle = 01:5-8\nluminosita = 200\nmodo = tremolio_sfalsato\ntremolio = 70 - 100\n"
+      "accendi = GIORNO 0 - GIORNO 0\nspegni = ALBA 99 - ALBA 100\n");
+    CHECK(cfg.errori == 0 && cfg.cost[0].modo == COST_TREMOLIO_TUTTE && cfg.cost[0].trMin == 70 && cfg.cost[0].trMax == 100 &&
+          cfg.cost[0].periodoMs == 2000 && cfg.cost[1].modo == COST_TREMOLIO_SFALSATO && cfg.cost[1].periodoMs == 3000);
+    generaTuttiICieli();
+    posStelle = pos(CFG_NOTTE, 50);
+    int lo = 999, hi = -1, lo2 = 999, hi2 = -1; bool diverse = false, insieme = true;
+    for (orologio = 0; orologio < 6000; orologio += 20) {
+      mostraStelle(0, 0.0f);
+      int a = rosso(stelle01.px[0]), b = rosso(stelle01.px[1]), c = rosso(stelle01.px[4]), d = rosso(stelle01.px[5]);
+      lo = a < lo ? a : lo; hi = a > hi ? a : hi; lo2 = c < lo2 ? c : lo2; hi2 = c > hi2 ? c : hi2;
+      insieme &= a == b; diverse |= c != d;
+    }
+    CHECK(lo >= 139 && lo <= 142 && hi == 200 && lo2 >= 139 && hi2 == 200);   // 70 % .. 100 % of 200, never off
+    CHECK(insieme && diverse);
+    posStelle = -1.0f;
+    cfg = salva; generaTuttiICieli();
+  }
   // twinkle: over 20 s the star goes full, dark and in between
   bool pieno = false, buio = false, mezzo = false;
   posStelle = pos(CFG_NOTTE, 50);

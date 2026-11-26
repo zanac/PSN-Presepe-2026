@@ -215,7 +215,7 @@ struct CfgStelle {
 };
 
 // [COSTELLAZIONE]: una sezione per costellazione.
-enum CfgModoCost { COST_INSIEME, COST_UNA_ALLA_VOLTA, COST_SCINTILLA };
+enum CfgModoCost { COST_INSIEME, COST_UNA_ALLA_VOLTA, COST_SCINTILLA, COST_TREMOLIO_TUTTE, COST_TREMOLIO_SFALSATO };
 struct CfgPunto { uint8_t fase, pct; };     // FASE (0..4) e % della fase
 struct CfgCostellazione {
   uint8_t  lum;             // luminosita' piena 0..255
@@ -223,6 +223,8 @@ struct CfgCostellazione {
   bool     haColore;        // colore proprio, altrimenti quello della catena di ogni stella
   CfgRGB   colore;          // tinta in % per canale
   CfgPunto acc[2], sp[2];   // accensione da..a, spegnimento da..a (posizioni nel ciclo)
+  uint8_t  trMin, trMax;    // tremolio: da trMin a trMax % della luminosita'
+  uint16_t periodoMs;       // tremolio: durata di un'oscillazione completa
   uint8_t  n0, n;           // stelle in STELLE_01 e in tutto (le conta cfgValida)
 };
 
@@ -657,6 +659,7 @@ static void cfgSetCost(PresepeConfig &c, uint8_t k, uint8_t i, uint8_t n) {
 static void costDefault(CfgCostellazione &x) {
   memset(&x, 0, sizeof(x));
   x.lum = 80; x.modo = COST_INSIEME;
+  x.trMin = 50; x.trMax = 100; x.periodoMs = 3000;
   x.acc[0] = { CFG_CREPUSCOLO, 0 }; x.acc[1] = { CFG_NOTTE, 0 };
   x.sp[0]  = { CFG_ALBA, 0 };       x.sp[1]  = { CFG_ALBA, 100 };
 }
@@ -700,7 +703,9 @@ static bool trattoCost(char *v, CfgPunto out[2]) {
 //   accendi     = CREPUSCOLO 30 - NOTTE 0        sale da .. a
 //   spegni      = ALBA 10 - ALBA 60              scende da .. a
 //   colore      = 100,90,60                      facoltativo, % per canale
-//   modo        = insieme | una_alla_volta | scintilla
+//   modo        = insieme | una_alla_volta | scintilla | tremolio_tutte | tremolio_sfalsato
+//   tremolio    = 70 - 100                       % della luminosita' fra cui oscilla (tremolio_*)
+//   periodo     = 3000                           ms di un'oscillazione completa (tremolio_*)
 // La riga "stelle" si prende tutta o niente: una stella scritta male o gia' in un'altra
 // costellazione la scarta intera. I numeri oltre il "numero" della catena li toglie cfgValida().
 static bool sezCostellazione(PresepeConfig &c, const char *k, char *v) {
@@ -712,6 +717,14 @@ static bool sezCostellazione(PresepeConfig &c, const char *k, char *v) {
   if (ugualeCI(k, "luminosita")) { if (!leggiLong(v, l, 0, 255)) return false; x.lum = (uint8_t)l; return true; }
   if (ugualeCI(k, "accendi")) return trattoCost(v, x.acc);
   if (ugualeCI(k, "spegni")) return trattoCost(v, x.sp);
+  if (ugualeCI(k, "tremolio")) {                 // "min - max" in % della luminosita'
+    char *m = strchr(v, '-'); long a, b;
+    if (!m) return false;
+    *m = 0;
+    if (!leggiLong(trim(v), a, 0, 100) || !leggiLong(trim(m + 1), b, a, 100)) return false;
+    x.trMin = (uint8_t)a; x.trMax = (uint8_t)b; return true;
+  }
+  if (ugualeCI(k, "periodo")) { if (!leggiLong(v, l, 200, 60000)) return false; x.periodoMs = (uint16_t)l; return true; }
   if (ugualeCI(k, "colore")) {
     CfgRGB y; if (!leggiRGB(v, y) || y.r > 100 || y.g > 100 || y.b > 100) return false;
     x.colore = y; x.haColore = true; return true;
@@ -720,6 +733,8 @@ static bool sezCostellazione(PresepeConfig &c, const char *k, char *v) {
     if (ugualeCI(v, "insieme")) x.modo = COST_INSIEME;
     else if (ugualeCI(v, "una_alla_volta")) x.modo = COST_UNA_ALLA_VOLTA;
     else if (ugualeCI(v, "scintilla")) x.modo = COST_SCINTILLA;
+    else if (ugualeCI(v, "tremolio_tutte")) x.modo = COST_TREMOLIO_TUTTE;
+    else if (ugualeCI(v, "tremolio_sfalsato")) x.modo = COST_TREMOLIO_SFALSATO;
     else return false;
     return true;
   }
@@ -1362,6 +1377,16 @@ uint8_t fattoreScintillio(const CfgStelle &cs, uint8_t k, uint8_t i) {
   return 100;
 }
 
+// Tremolio di una costellazione (trMin..trMax %): oscillazione morbida (triangolo smussato,
+// niente trigonometria) di periodoMs. "j" sfasa le stelle una dall'altra (0 = tutte insieme).
+uint8_t fattoreTremolio(const CfgCostellazione &x, uint16_t j) {
+  unsigned long per = x.periodoMs ? x.periodoMs : 3000UL;
+  unsigned long t = (millis() + (j ? ((j * 37UL) % 100UL) * per / 100UL : 0UL)) % per;
+  float u = (float)t / per, tri = u < 0.5f ? 2.0f * u : 2.0f - 2.0f * u;   // 0 -> 1 -> 0
+  float s = tri * tri * (3.0f - 2.0f * tri);
+  return (uint8_t)(x.trMin + (x.trMax - x.trMin) * s + 0.5f);
+}
+
 // Posizione del ciclo (0..100) mentre aggiornaScena() disegna le stelle; -1 fuori dal ciclo
 // (test, avvio): allora le costellazioni seguono il livello delle stelle.
 float posStelle = -1.0f;
@@ -1442,6 +1467,7 @@ void mostraStelle(uint8_t k, float livello) {
       rango[n - 1]++;
       uint16_t v = (uint16_t)(x.lum * l + 0.5f);
       if (x.modo == COST_SCINTILLA && v > 5) v = (v * fattoreScintillio(cs, k, i)) / 100U;
+      else if (x.modo >= COST_TREMOLIO_TUTTE) v = (v * fattoreTremolio(x, x.modo == COST_TREMOLIO_SFALSATO ? i + 100U * k + 1U : 0)) / 100U;
       const CfgRGB &col = x.haColore ? x.colore : cs.colore;
       np.setPixelColor(i, np.Color(
         (uint8_t)((v * col.r) / 100U),
@@ -3511,6 +3537,12 @@ const char INI_PREDEFINITO[] PROGMEM =
   ";               una_alla_volta salendo entrano una dopo l'altra (prima STELLE_01 poi\n"
   ";                              STELLE_02, in ordine di numero), scendendo escono al contrario\n"
   ";               scintilla      tutte insieme, e ogni stella scintilla come le altre\n"
+  ";                              (si spegne del tutto per un tratto)\n"
+  ";               tremolio_tutte    la luce oscilla fra due livelli senza mai spegnersi,\n"
+  ";                                 tutte le stelle insieme\n"
+  ";               tremolio_sfalsato come sopra, ma ogni stella per conto suo\n"
+  ";   tremolio    min - max: % della luminosita' fra cui oscilla (predefinito 50 - 100)\n"
+  ";   periodo     millisecondi di un'oscillazione completa, giu' e su (predefinito 3000)\n"
   "; La Cometa qui sotto e' attiva; l'Orsa maggiore e' un esempio teorico: per usarla togli\n"
   "; il ; davanti alle sue righe e metti i numeri delle stelle del tuo cielo.\n"
   ";\n"
@@ -3525,11 +3557,13 @@ const char INI_PREDEFINITO[] PROGMEM =
   "[COSTELLAZIONE]\n"
   "nome       = Cometa\n"
   "stelle     = 01:37, 01:39-41, 01:43-47, 01:49-50\n"
-  "luminosita = 204                          ; 80 % (204 su 255)\n"
+  "luminosita = 204                          ; 0..255 (204 = 80 %)\n"
   "colore     = 100,90,60\n"
   "accendi    = GIORNO 0 - GIORNO 0          ; sempre accesa: piena dall'inizio del ciclo...\n"
   "spegni     = ALBA 99 - ALBA 100           ; ...fino all'ultimo 1 % dell'alba\n"
-  "modo       = insieme                      ; tutte le stelle insieme, luce fissa\n"
+  "modo       = tremolio_sfalsato            ; ogni stella oscilla per conto suo\n"
+  "tremolio   = 70 - 100                     ; % della luminosita' fra cui oscilla\n"
+  "periodo    = 3000                         ; ms di un'oscillazione completa\n"
   "\n"
   "[SISTEMA]\n"
   "; Avvio rapido. 1 = dopo la schermata iniziale \"by Vanni\" (3 s, sempre presente:\n"
