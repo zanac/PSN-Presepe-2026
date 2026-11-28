@@ -89,8 +89,8 @@ Everything in `hardware/rev-d/kicad/`, `manufacturing/` (except the frozen order
 | Element | Hardware | Behaviour |
 |---|---|---|
 | **CIELO** (sky) | 12 V common-anode RGB strip, 3 PWM MOSFET channels | Warm day light, full white at mid-day, fades to dark at night, warm dawn glow |
-| **TRAMONTO** (sunset, left) | 12 V RGB strip, 3 PWM channels | Orange/red swell during sunset only, completely off otherwise |
-| **ALBA** (dawn, right) | 12 V RGB strip, 3 PWM channels | Lighter warm swell during dawn only |
+| **TRAMONTO** (sunset, left) | 12 V RGB strip, 3 PWM channels | Red swell (R channel only) during sunset only, completely off otherwise |
+| **ALBA** (dawn, right) | 12 V RGB strip, 3 PWM channels | Red swell (R channel only) during dawn only |
 | **STELLE_01** (stars) | 12 V WS2811 chain on D5 (default 50 pixels) | Random stars appear at dusk, twinkle individually at night, fade at dawn |
 | **STELLE_02** (stars) | 12 V WS2811 chain on D8 (default 50 pixels) | Same behaviour as STELLE_01, with its own settings: a second zone of the sky |
 | **Relays 1–16** | Omron G5Q-1, potential-free COM/NO/NC contacts | Switched on/off at programmable points of each phase |
@@ -598,14 +598,14 @@ cielo    =  30,  16,  16,  16     ; loses its colour down to a faint white
 cielo    =  38,   0,   0,   0     ; off...
 cielo    = 100,   0,   0,   0     ; ...until the end of the sunset
 tramonto =   0,   0,   0,   0     ; off at the start of the sunset
-tramonto =   1,  18,  10,   4     ; switches on quickly, faint and warm
-tramonto =  10, 155,  92,  16     ; orange peak
-tramonto =  82,  16,  16,  16     ; fades to a faint white
+tramonto =   1,  18,   0,   0     ; switches on quickly, faint red
+tramonto =  10, 255,   0,   0     ; peak: full red
+tramonto =  82,  16,   0,   0     ; fades to a faint red
 tramonto = 100,   0,   0,   0     ; off at the end of the sunset
 rele     = 3, ON, 30              ; relay 3 on at 30 % of the sunset
 ```
 
-To add an intermediate colour, for example a red stage between the orange peak and the faint white, add a line in between: `tramonto = 60, 140, 30, 10`.
+To add an intermediate colour, for example an orange stage between the red peak and the faint red, add a line in between: `tramonto = 60, 140, 30, 10`.
 
 **Relays.** One line is one event: `rele = RELAY, ON|OFF, %`. RELAY is 1–16, `Grp_GG_RR` (relay = (GG − 1) × 4 + RR) or a name defined in `[RELE]`. A relay keeps its state until its next event in the same cycle; at the start of every cycle (GIORNO 0 %) the relays not forced by `forzaN` start off again. To keep one on across the end of the cycle, add `rele = N, ON, 0` in `[GIORNO]`. The first valid `rele` line replaces the whole default event table (default: relay 3 on at 30 % of TRAMONTO, off at 50 % of NOTTE). Up to 64 events.
 

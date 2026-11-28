@@ -349,17 +349,17 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_ALBA,      38.0f,   0,   0,   0);
   tappa(c, CFG_S_CIELO, CFG_ALBA,      39.0f,  10,   4,   1);
   tappa(c, CFG_S_CIELO, CFG_ALBA,     100.0f, 210,  82,  18);
-  // TRAMONTO (striscia sinistra): accesa solo nella fase TRAMONTO, accensione rapida (1 %).
+  // TRAMONTO (striscia sinistra): solo rosso, accesa solo nella fase TRAMONTO, accensione rapida (1 %).
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   0.0f,   0,  0,  0);
-  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   1.0f,  18, 10,  4);
-  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  10.0f, 155, 92, 16);
-  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  82.0f,  16, 16, 16);
+  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   1.0f,  18,  0,  0);
+  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  10.0f, 255,  0,  0);
+  tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  82.0f,  16,  0,  0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO, 100.0f,   0,  0,  0);
-  // ALBA (striscia destra): accesa solo nella fase ALBA, accensione rapida (1 %).
+  // ALBA (striscia destra): solo rosso, accesa solo nella fase ALBA, accensione rapida (1 %).
   tappa(c, CFG_S_ALBA, CFG_ALBA,   0.0f,   0,  0,  0);
-  tappa(c, CFG_S_ALBA, CFG_ALBA,   1.0f,  18, 12,  5);
-  tappa(c, CFG_S_ALBA, CFG_ALBA,  38.0f, 155, 78, 22);
-  tappa(c, CFG_S_ALBA, CFG_ALBA,  82.0f,  16, 16, 16);
+  tappa(c, CFG_S_ALBA, CFG_ALBA,   1.0f,  18,  0,  0);
+  tappa(c, CFG_S_ALBA, CFG_ALBA,  38.0f, 255,  0,  0);
+  tappa(c, CFG_S_ALBA, CFG_ALBA,  82.0f,  16,  0,  0);
   tappa(c, CFG_S_ALBA, CFG_ALBA, 100.0f,   0,  0,  0);
 }
 
@@ -3442,15 +3442,15 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    = 100,    210,  82,  18     ; ...e a fine giorno di nuovo calda\n"
   "\n"
   "[TRAMONTO]\n"
-  "; Il cielo sbiadisce e si spegne; la striscia sinistra fa il tramonto arancio.\n"
+  "; Il cielo sbiadisce e si spegne; la striscia sinistra fa il tramonto, solo rosso.\n"
   "cielo    =   0,    210,  82,  18     ; calda all'inizio del tramonto (come a fine giorno)\n"
   "cielo    =  30,     16,  16,  16     ; perde colore fino a un bianco tenue\n"
   "cielo    =  38,      0,   0,   0     ; spenta...\n"
   "cielo    = 100,      0,   0,   0     ; ...fino a fine tramonto\n"
   "tramonto =   0,      0,   0,   0     ; spenta all'inizio del tramonto\n"
-  "tramonto =   1,     18,  10,   4     ; si accende rapidamente, tenue e calda\n"
-  "tramonto =  10,    155,  92,  16     ; picco arancio\n"
-  "tramonto =  82,     16,  16,  16     ; perde colore fino a un bianco tenue\n"
+  "tramonto =   1,     18,   0,   0     ; si accende rapidamente, rosso tenue\n"
+  "tramonto =  10,    255,   0,   0     ; picco: rosso pieno\n"
+  "tramonto =  82,     16,   0,   0     ; cala fino a un rosso tenue\n"
   "tramonto = 100,      0,   0,   0     ; spenta a fine tramonto\n"
   "rele     = 3, ON, 30                 ; Grp_01_03 acceso al 30 % del tramonto\n"
   "\n"
@@ -3463,11 +3463,11 @@ const char INI_PREDEFINITO[] PROGMEM =
   "rele     = 3, OFF, 50                ; Grp_01_03 spento a meta' notte\n"
   "\n"
   "[ALBA]\n"
-  "; La striscia destra fa l'alba; il cielo si riaccende al 38 % e sale fino al giorno.\n"
+  "; La striscia destra fa l'alba, solo rosso; il cielo si riaccende al 38 % e sale fino al giorno.\n"
   "alba     =   0,      0,   0,   0     ; spenta all'inizio dell'alba\n"
-  "alba     =   1,     18,  12,   5     ; si accende rapidamente, tenue e chiara\n"
-  "alba     =  38,    155,  78,  22     ; picco arancio chiaro\n"
-  "alba     =  82,     16,  16,  16     ; perde colore fino a un bianco tenue\n"
+  "alba     =   1,     18,   0,   0     ; si accende rapidamente, rosso tenue\n"
+  "alba     =  38,    255,   0,   0     ; picco: rosso pieno\n"
+  "alba     =  82,     16,   0,   0     ; cala fino a un rosso tenue\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine alba\n"
   "cielo    =   0,      0,   0,   0     ; cielo spento all'inizio dell'alba...\n"
   "cielo    =  38,      0,   0,   0     ; ...e fino al 38 %\n"

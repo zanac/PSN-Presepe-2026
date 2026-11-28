@@ -89,8 +89,8 @@ Tutto il contenuto di `hardware/rev-d/kicad/`, `manufacturing/` (tranne la carte
 | Elemento | Hardware | Comportamento |
 |---|---|---|
 | **CIELO** | striscia RGB 12 V ad anodo comune, 3 canali MOSFET PWM | Luce diurna calda, bianco pieno a metà giornata, si spegne di notte, bagliore caldo all'alba |
-| **TRAMONTO** (sinistra) | striscia RGB 12 V, 3 canali PWM | Ondata arancio/rossa solo durante il tramonto, altrimenti spenta del tutto |
-| **ALBA** (destra) | striscia RGB 12 V, 3 canali PWM | Ondata calda più chiara solo durante l'alba |
+| **TRAMONTO** (sinistra) | striscia RGB 12 V, 3 canali PWM | Ondata rossa (solo canale R) solo durante il tramonto, altrimenti spenta del tutto |
+| **ALBA** (destra) | striscia RGB 12 V, 3 canali PWM | Ondata rossa (solo canale R) solo durante l'alba |
 | **STELLE_01** | catena WS2811 12 V su D5 (50 pixel di default) | Stelle casuali che compaiono al crepuscolo, scintillano una per una di notte e svaniscono all'alba |
 | **STELLE_02** | catena WS2811 12 V su D8 (50 pixel di default) | Come STELLE_01, con i suoi valori: una seconda zona del cielo |
 | **Relè 1–16** | Omron G5Q-1, contatti puliti COM/NO/NC | Si accendono e spengono in punti programmabili di ogni fase |
@@ -598,14 +598,14 @@ cielo    =  30,  16,  16,  16     ; perde colore fino a un bianco tenue
 cielo    =  38,   0,   0,   0     ; spenta...
 cielo    = 100,   0,   0,   0     ; ...fino a fine tramonto
 tramonto =   0,   0,   0,   0     ; spenta all'inizio del tramonto
-tramonto =   1,  18,  10,   4     ; si accende rapidamente, tenue e calda
-tramonto =  10, 155,  92,  16     ; picco arancio
-tramonto =  82,  16,  16,  16     ; perde colore fino a un bianco tenue
+tramonto =   1,  18,   0,   0     ; si accende rapidamente, rosso tenue
+tramonto =  10, 255,   0,   0     ; picco: rosso pieno
+tramonto =  82,  16,   0,   0     ; cala fino a un rosso tenue
 tramonto = 100,   0,   0,   0     ; spenta a fine tramonto
 rele     = 3, ON, 30              ; relè 3 acceso al 30 % del tramonto
 ```
 
-Per aggiungere un colore intermedio, per esempio un passaggio rosso fra il picco arancio e il bianco tenue, basta una riga in mezzo: `tramonto = 60, 140, 30, 10`.
+Per aggiungere un colore intermedio, per esempio un passaggio arancio fra il picco rosso e il rosso tenue, basta una riga in mezzo: `tramonto = 60, 140, 30, 10`.
 
 **Relè.** Una riga è un evento: `rele = RELÈ, ON|OFF, %`. RELÈ è 1–16, `Grp_GG_RR` (relè = (GG − 1) × 4 + RR) o un nome definito in `[RELE]`. Un relè mantiene lo stato fino al suo evento successivo nello stesso ciclo; all'inizio di ogni ciclo (GIORNO 0 %) i relè non forzati con `forzaN` ripartono spenti. Per tenerne uno acceso a cavallo della fine del ciclo aggiungi `rele = N, ON, 0` in `[GIORNO]`. La prima riga `rele` valida sostituisce tutta la tabella di eventi predefinita (predefinito: relè 3 acceso al 30 % del TRAMONTO, spento al 50 % della NOTTE). Fino a 64 eventi.
 

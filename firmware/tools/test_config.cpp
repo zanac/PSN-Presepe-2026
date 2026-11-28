@@ -293,9 +293,9 @@ int main(int argc, char **argv) {
     CfgRGB q = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 30.0f));
     CHECK(q.r == 246 && q.g == 220 && q.b == 208);
     CfgRGB pk = cfgColoreTappe(d, CFG_S_TRAMONTO, cfgPosizione(d, CFG_TRAMONTO, 10.0f));
-    CHECK(pk.r == 155 && pk.g == 92 && pk.b == 16);
+    CHECK(pk.r == 255 && pk.g == 0 && pk.b == 0);
     CfgRGB off = cfgColoreTappe(d, CFG_S_ALBA, 20.0f), on = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 1.0f));
-    CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 12 && on.b == 5);   // rapid 1 % switch-on
+    CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 0 && on.b == 0);   // rapid 1 % switch-on
     CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, 85.0f);              // ALBA 0 %: still off
     CHECK(a0.r == 0 && a0.g == 0 && a0.b == 0);
     CfgRGB eod = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 100.0f));   // end of GIORNO: warm
