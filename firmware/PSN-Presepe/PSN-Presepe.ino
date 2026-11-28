@@ -3556,7 +3556,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   ";\n"
   "[COSTELLAZIONE]\n"
   "nome       = Cometa\n"
-  "stelle     = 01:34, 01:36, 01:38, 01:40-43, 01:45, 01:48, 01:50\n"
+  "stelle     = 01:34, 01:36, 01:38, 01:40, 01:41, 01:42, 01:43, 01:45, 01:48, 01:50\n"
   "luminosita = 255                          ; 0..255 (255 = 100 %)\n"
   "colore     = 100,90,60\n"
   "accendi    = GIORNO 0 - GIORNO 0          ; sempre accesa: piena dall'inizio del ciclo...\n"
