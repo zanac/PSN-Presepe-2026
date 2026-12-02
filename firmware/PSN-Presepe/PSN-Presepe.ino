@@ -2336,13 +2336,14 @@ void applicaTestCorrente() {
     case 14: riempiCatena(1, 0, 70, 0);   Serial.println(F("TEST 15/34 - STELLE_02 VERDI")); break;
     case 15: riempiCatena(1, 0, 0, 70);   Serial.println(F("TEST 16/34 - STELLE_02 BLU")); break;
     case 16: riempiCatena(1, 70, 50, 27); Serial.println(F("TEST 17/34 - STELLE_02 TUTTE")); break;
-    case 17:
-      setCielo(120, 90, 70);
-      setTramonto(180, 50, 8);
-      setAlba(180, 95, 30);
-      riempiCatena(0, 45, 32, 17);
-      riempiCatena(1, 45, 32, 17);
-      Serial.println(F("TEST 18/34 - TUTTO INSIEME"));
+    case 17:                       // tutto acceso: strisce bianco pieno, stelle come "TUTTE", 16 rele'
+      setCielo(255, 255, 255);
+      setTramonto(255, 255, 255);
+      setAlba(255, 255, 255);
+      riempiCatena(0, 70, 50, 27);
+      riempiCatena(1, 70, 50, 27);
+      for (uint8_t i = 0; i < 16; i++) scriviRele(i, true);
+      Serial.println(F("TEST 18/34 - TUTTO INSIEME (strisce, stelle e 16 rele')"));
       break;
   }
 
