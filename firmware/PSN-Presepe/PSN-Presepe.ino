@@ -335,7 +335,7 @@ static void cfgTappeDefault(PresepeConfig &c) {
   // CIELO: caldo -> quasi bianco al 30 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
   // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce; dal 35 % del TRAMONTO sale a un blu
   // notte (9,7,255) che raggiunge al 20 % del CREPUSCOLO, resta cosi' per tutta la NOTTE e fino
-  // all'80 % dell'ALBA, poi passa al caldo del GIORNO.
+  // al 38 % dell'ALBA, poi schiarisce fino al caldo del GIORNO.
   tappa(c, CFG_S_CIELO, CFG_GIORNO,     0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    30.0f, 246, 220, 208);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    45.0f, 255, 255, 255);
@@ -347,10 +347,10 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  35.0f,   5,   5,   5);   // blu notte: sale dal 35 % del TRAMONTO
   tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 20.0f,  9,   7, 255);   // al 20 % del CREPUSCOLO,
   tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 100.0f,  9,   7, 255);   // resta per tutta la NOTTE
-  tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e fino all'80 % dell'ALBA,
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e fino al 38 % dell'ALBA,
   tappa(c, CFG_S_CIELO, CFG_NOTTE,    100.0f,   9,   7, 255);   // poi va al caldo del GIORNO
   tappa(c, CFG_S_CIELO, CFG_ALBA,       0.0f,   9,   7, 255);
-  tappa(c, CFG_S_CIELO, CFG_ALBA,      80.0f,   9,   7, 255);
+  tappa(c, CFG_S_CIELO, CFG_ALBA,      38.0f,   9,   7, 255);
   tappa(c, CFG_S_CIELO, CFG_ALBA,     100.0f, 210,  82,  18);
   // TRAMONTO (striscia sinistra): solo rosso, accesa solo nella fase TRAMONTO, accensione rapida (1 %).
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   0.0f,   0,  0,  0);
@@ -3484,15 +3484,15 @@ const char INI_PREDEFINITO[] PROGMEM =
   "rele     = Grp_03_01, OFF, 20\n"
   "\n"
   "[ALBA]\n"
-  "; La striscia destra fa l'alba, solo rosso; il cielo resta blu notte fino all'80 %, poi va al caldo del giorno.\n"
+  "; La striscia destra fa l'alba, solo rosso; il cielo resta blu notte fino al 38 %, poi schiarisce fino al giorno.\n"
   "alba     =   0,      0,   0,   0     ; spenta all'inizio dell'alba\n"
   "alba     =   1,     18,   0,   0     ; si accende rapidamente, rosso tenue\n"
   "alba     =  38,    255,   0,   0     ; picco: rosso pieno\n"
   "alba     =  82,     16,   0,   0     ; cala fino a un rosso tenue\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine alba\n"
   "cielo    =   0,      9,   7, 255     ; cielo ancora blu notte...\n"
-  "cielo    =  80,      9,   7, 255     ; ...fino all'80 % dell'alba...\n"
-  "cielo    = 100,    210,  82,  18     ; ...poi passa al caldo del GIORNO\n"
+  "cielo    =  38,      9,   7, 255     ; ...fino al picco rosso (38 %)...\n"
+  "cielo    = 100,    210,  82,  18     ; ...poi schiarisce mentre l'alba sbiadisce, fino al caldo del GIORNO\n"
   "rele     = Grp_01_03, OFF,  5         ; Grp_01_03 spento al 5 % dell'alba\n"
   "\n"
   "[COLORI]\n"

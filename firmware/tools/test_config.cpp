@@ -306,8 +306,8 @@ int main(int argc, char **argv) {
     CfgRGB nb = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_NOTTE, 50.0f));      // night blue
     CHECK(nb.r == 9 && nb.g == 7 && nb.b == 255);
     CfgRGB n0 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_TRAMONTO, 35.0f)), n1 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 0.0f));
-    CfgRGB n4 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 80.0f));
-    CHECK(n0.b == 5 && n1.b == 255 && n4.b == 255);                 // nearly off at 35 % of TRAMONTO, blue until 80 % of ALBA
+    CfgRGB n4 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 38.0f));
+    CHECK(n0.b == 5 && n1.b == 255 && n4.b == 255);                 // nearly off at 35 % of TRAMONTO, blue until 38 % of ALBA
     CfgRGB n2 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 20.0f)), n3 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 0.0f));
     CHECK(n2.b == 255 && n3.b > 0 && n3.b < 255);                   // full blue at 20 % of CREPUSCOLO, rising before
     CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 0.0f));              // ALBA 0 %: still off
