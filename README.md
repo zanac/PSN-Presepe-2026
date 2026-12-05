@@ -89,8 +89,8 @@ Everything in `hardware/rev-d/kicad/`, `manufacturing/` (except the frozen order
 | Element | Hardware | Behaviour |
 |---|---|---|
 | **CIELO** (sky) | 12 V common-anode RGB strip, 3 PWM MOSFET channels | Warm day light, full white at mid-day, fades to dark at night, warm dawn glow |
-| **TRAMONTO** (sunset, left) | 12 V RGB strip, 3 PWM channels | Red swell (R channel only) during sunset only, completely off otherwise |
-| **ALBA** (dawn, right) | 12 V RGB strip, 3 PWM channels | Red swell (R channel only) during dawn only |
+| **TRAMONTO** (sunset, left) | 12 V RGB strip, 3 PWM channels | Nearly white with the sky during the day; red swell (R channel only) during sunset; off in the other phases |
+| **ALBA** (dawn, right) | 12 V RGB strip, 3 PWM channels | Nearly white with the sky during the day; red swell (R channel only) during dawn; off in the other phases |
 | **STELLE_01** (stars) | 12 V WS2811 chain on D5 (default 50 pixels) | Random stars appear at dusk, twinkle individually at night, fade at dawn |
 | **STELLE_02** (stars) | 12 V WS2811 chain on D8 (default 50 pixels) | Same behaviour as STELLE_01, with its own settings: a second zone of the sky |
 | **Relays 1–16** | Omron G5Q-1, potential-free COM/NO/NC contacts | Switched on/off at programmable points of each phase |
@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 15 %, full white from 45 % to 55 %, nearly white again at 85 %, warm at the end of GIORNO; it fades in TRAMONTO and from 35 % rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held through NOTTE until 38 % of ALBA, then lightens while the dawn fades, up to the warm day colour. The sunset and dawn strips light up only in their own phase.
+The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 15 %, full white from 45 % to 55 %, nearly white again at 85 %, warm at the end of GIORNO; it fades in TRAMONTO and from 35 % rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held through NOTTE until 38 % of ALBA, then lightens while the dawn fades, up to the warm day colour. In GIORNO the sunset and dawn strips follow the sky (off at the start and end of the day, nearly white from 15 % to 85 %); in their own phase they make the red swell.
 
 How errors are handled:
 - A bad line is skipped and counted, and that key keeps its default.

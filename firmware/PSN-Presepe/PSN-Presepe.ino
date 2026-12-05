@@ -352,13 +352,23 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_ALBA,       0.0f,   9,   7, 255);
   tappa(c, CFG_S_CIELO, CFG_ALBA,      38.0f,   9,   7, 255);
   tappa(c, CFG_S_CIELO, CFG_ALBA,     100.0f, 210,  82,  18);
-  // TRAMONTO (striscia sinistra): solo rosso, accesa solo nella fase TRAMONTO, accensione rapida (1 %).
+  // TRAMONTO (striscia sinistra): nel GIORNO quasi bianca come il cielo (15..85 %); nella fase
+  // TRAMONTO solo rosso, accensione rapida (1 %).
+  tappa(c, CFG_S_TRAMONTO, CFG_GIORNO,     0.0f,   0,   0,   0);
+  tappa(c, CFG_S_TRAMONTO, CFG_GIORNO,    15.0f, 246, 220, 208);
+  tappa(c, CFG_S_TRAMONTO, CFG_GIORNO,    85.0f, 246, 220, 208);
+  tappa(c, CFG_S_TRAMONTO, CFG_GIORNO,   100.0f,   0,   0,   0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   0.0f,   0,  0,  0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   1.0f,  18,  0,  0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  10.0f, 255,  0,  0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,  82.0f,  16,  0,  0);
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO, 100.0f,   0,  0,  0);
-  // ALBA (striscia destra): solo rosso, accesa solo nella fase ALBA, accensione rapida (1 %).
+  // ALBA (striscia destra): nel GIORNO quasi bianca come il cielo (15..85 %); nella fase ALBA solo
+  // rosso, accensione rapida (1 %).
+  tappa(c, CFG_S_ALBA, CFG_GIORNO,   0.0f,   0,   0,   0);
+  tappa(c, CFG_S_ALBA, CFG_GIORNO,  15.0f, 246, 220, 208);
+  tappa(c, CFG_S_ALBA, CFG_GIORNO,  85.0f, 246, 220, 208);
+  tappa(c, CFG_S_ALBA, CFG_GIORNO, 100.0f,   0,   0,   0);
   tappa(c, CFG_S_ALBA, CFG_ALBA,   0.0f,   0,  0,  0);
   tappa(c, CFG_S_ALBA, CFG_ALBA,   1.0f,  18,  0,  0);
   tappa(c, CFG_S_ALBA, CFG_ALBA,  38.0f, 255,  0,  0);
@@ -3451,6 +3461,15 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =  55,    255, 255, 255     ; ...tenuto fino a mezzogiorno\n"
   "cielo    =  85,    246, 220, 208     ; di nuovo quasi bianca...\n"
   "cielo    = 100,    210,  82,  18     ; ...e a fine giorno di nuovo calda\n"
+  "; Tramonto e alba accompagnano il cielo: quasi bianche dal 15 % all'85 %, spente a inizio e fine giorno.\n"
+  "tramonto =   0,      0,   0,   0     ; spenta all'inizio del giorno\n"
+  "tramonto =  15,    246, 220, 208     ; quasi bianca, come il cielo...\n"
+  "tramonto =  85,    246, 220, 208     ; ...fino all'85 %\n"
+  "tramonto = 100,      0,   0,   0     ; spenta a fine giorno\n"
+  "alba     =   0,      0,   0,   0     ; spenta all'inizio del giorno\n"
+  "alba     =  15,    246, 220, 208     ; quasi bianca, come il cielo...\n"
+  "alba     =  85,    246, 220, 208     ; ...fino all'85 %\n"
+  "alba     = 100,      0,   0,   0     ; spenta a fine giorno\n"
   "rele     = Grp_01_02, ON,  75         ; Grp_01_02 acceso al 75 % del giorno\n"
   "rele     = Grp_01_01, ON,  80         ; Grp_01_01 acceso all'80 % del giorno\n"
   "\n"

@@ -89,8 +89,8 @@ Tutto il contenuto di `hardware/rev-d/kicad/`, `manufacturing/` (tranne la carte
 | Elemento | Hardware | Comportamento |
 |---|---|---|
 | **CIELO** | striscia RGB 12 V ad anodo comune, 3 canali MOSFET PWM | Luce diurna calda, bianco pieno a metà giornata, si spegne di notte, bagliore caldo all'alba |
-| **TRAMONTO** (sinistra) | striscia RGB 12 V, 3 canali PWM | Ondata rossa (solo canale R) solo durante il tramonto, altrimenti spenta del tutto |
-| **ALBA** (destra) | striscia RGB 12 V, 3 canali PWM | Ondata rossa (solo canale R) solo durante l'alba |
+| **TRAMONTO** (sinistra) | striscia RGB 12 V, 3 canali PWM | Quasi bianca col cielo durante il giorno; ondata rossa (solo canale R) durante il tramonto; spenta nelle altre fasi |
+| **ALBA** (destra) | striscia RGB 12 V, 3 canali PWM | Quasi bianca col cielo durante il giorno; ondata rossa (solo canale R) durante l'alba; spenta nelle altre fasi |
 | **STELLE_01** | catena WS2811 12 V su D5 (50 pixel di default) | Stelle casuali che compaiono al crepuscolo, scintillano una per una di notte e svaniscono all'alba |
 | **STELLE_02** | catena WS2811 12 V su D8 (50 pixel di default) | Come STELLE_01, con i suoi valori: una seconda zona del cielo |
 | **Relè 1–16** | Omron G5Q-1, contatti puliti COM/NO/NC | Si accendono e spengono in punti programmabili di ogni fase |
@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 15 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco all'85 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta per tutta la NOTTE e fino al 38 % dell'ALBA, poi schiarisce mentre l'alba sbiadisce fino al colore caldo del giorno. Le strisce del tramonto e dell'alba si accendono solo nella loro fase.
+Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 15 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco all'85 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta per tutta la NOTTE e fino al 38 % dell'ALBA, poi schiarisce mentre l'alba sbiadisce fino al colore caldo del giorno. Le strisce del tramonto e dell'alba nel GIORNO accompagnano il cielo (spente a inizio e fine giorno, quasi bianche dal 15 % all'85 %) e nella loro fase fanno l'ondata rossa.
 
 Gestione degli errori:
 - Una riga sbagliata viene saltata e contata, e quella chiave mantiene il valore di default.

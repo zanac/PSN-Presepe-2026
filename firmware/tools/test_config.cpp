@@ -29,6 +29,20 @@ static bool sameScenography(const PresepeConfig &a, const PresepeConfig &b) {
   return std::memcmp(&x, &y, sizeof(x)) == 0;
 }
 
+// Drops the default tappe added after the historical layout (sky in CREPUSCOLO / NOTTE, sunset and
+// dawn strips in GIORNO), for the tests that count tappe or expect a strip only in its own phase.
+static void soloFasiStoriche(PresepeConfig &c) {
+  for (uint8_t s = 0; s < CFG_NUM_STRISCE; s++) {
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < c.numTappe[s]; i++) {
+      uint8_t f = c.tappe[s][i].fase;
+      bool via = s == CFG_S_CIELO ? (f == CFG_CREPUSCOLO || f == CFG_NOTTE) : f == CFG_GIORNO;
+      if (!via) c.tappe[s][n++] = c.tappe[s][i];
+    }
+    c.numTappe[s] = n;
+  }
+}
+
 int main(int argc, char **argv) {
   PresepeConfig d; cfgDefault(d);
 
@@ -43,7 +57,7 @@ int main(int argc, char **argv) {
     CHECK(c.errori == 0); CHECK(sameScenography(c, d)); CHECK(c.eventiDaFile == 1); CHECK(c.numEventi == 10);
     // bit = phase: CIELO in GIORNO, TRAMONTO, ALBA; tramonto strip in TRAMONTO; alba strip in ALBA
     CHECK(c.tappeDaFile[CFG_S_CIELO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO) | (1 << CFG_CREPUSCOLO) | (1 << CFG_NOTTE) | (1 << CFG_ALBA)));
-    CHECK(c.tappeDaFile[CFG_S_TRAMONTO] == (1 << CFG_TRAMONTO) && c.tappeDaFile[CFG_S_ALBA] == (1 << CFG_ALBA));
+    CHECK(c.tappeDaFile[CFG_S_TRAMONTO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO)) && c.tappeDaFile[CFG_S_ALBA] == ((1 << CFG_GIORNO) | (1 << CFG_ALBA)));
     // the two commented-out constellation examples are valid once uncommented
     std::string t = ss.str(), u; std::istringstream in(t); std::string l; bool dentro = false;
     while (std::getline(in, l)) {
@@ -88,9 +102,10 @@ int main(int argc, char **argv) {
     CHECK(c.eventi[1].fase == CFG_NOTTE && c.eventi[1].rele == 15 && c.eventi[1].acceso == 1);
     CHECK(c.eventi[2].fase == CFG_ALBA && c.eventi[2].rele == 15 && c.eventi[2].acceso == 0 && c.eventi[2].pct == 100);
     CHECK(c.lumAlba == 50 && c.gamma == 0);
-    CHECK(c.numTappe[CFG_S_TRAMONTO] == 2 && c.tappeDaFile[CFG_S_TRAMONTO] == (1 << CFG_TRAMONTO));
-    CHECK(c.tappe[CFG_S_TRAMONTO][0].col.r == 200 && c.tappe[CFG_S_TRAMONTO][0].curva == CURVA_MORBIDA);
-    CHECK(std::fabs(c.tappe[CFG_S_TRAMONTO][1].pct - 60.5f) < 1e-4 && c.tappe[CFG_S_TRAMONTO][1].curva == CURVA_LINEARE);
+    // the 4 default GIORNO tappe of the tramonto strip stay, then the 2 of the file
+    CHECK(c.numTappe[CFG_S_TRAMONTO] == 6 && c.tappeDaFile[CFG_S_TRAMONTO] == (1 << CFG_TRAMONTO));
+    CHECK(c.tappe[CFG_S_TRAMONTO][4].col.r == 200 && c.tappe[CFG_S_TRAMONTO][4].curva == CURVA_MORBIDA);
+    CHECK(std::fabs(c.tappe[CFG_S_TRAMONTO][5].pct - 60.5f) < 1e-4 && c.tappe[CFG_S_TRAMONTO][5].curva == CURVA_LINEARE);
     CHECK(c.numTappe[CFG_S_CIELO] == d.numTappe[CFG_S_CIELO] && c.tappeDaFile[CFG_S_CIELO] == 0);   // untouched strips keep defaults
     CHECK(c.stelle[0].numero == 80 && c.stelle[0].attive == 30 && c.stelle[0].colore.g == 100 && c.stelle[0].lumMin == d.stelle[0].lumMin);
     CHECK(c.stelle[1].numero == 12 && c.stelle[1].attive == 5 && c.stelle[1].lumMin == 10 && c.stelle[1].lumMax == 40 && c.stelle[1].livelloNotte == 100);
@@ -239,13 +254,7 @@ int main(int argc, char **argv) {
   //    per-phase replacement of the defaults, any order, errors
   {
     PresepeConfig c; cfgDefault(c);
-    {   // drop the default night-blue sky tappe (CREPUSCOLO, NOTTE): this test counts the sky tappe
-      uint8_t n = 0;
-      for (uint8_t i = 0; i < c.numTappe[CFG_S_CIELO]; i++)
-        if (c.tappe[CFG_S_CIELO][i].fase != CFG_CREPUSCOLO && c.tappe[CFG_S_CIELO][i].fase != CFG_NOTTE)
-          c.tappe[CFG_S_CIELO][n++] = c.tappe[CFG_S_CIELO][i];
-      c.numTappe[CFG_S_CIELO] = n;
-    }
+    soloFasiStoriche(c);   // this test counts the tappe of the historical layout
     cfgParseBuffer(c,
       "[ALBA]\n"
       "cielo = 100, 0, 0, 0\n"                  // replaces the default ALBA tappe of the sky
@@ -279,7 +288,7 @@ int main(int argc, char **argv) {
     CHECK(z.r == 0 && z.g == 0 && z.b == 0);
     CfgRGB f1 = cfgColoreTappe(c, CFG_S_ALBA, 3.0f), f2 = cfgColoreTappe(c, CFG_S_ALBA, 95.0f);
     CHECK(f1.r == 100 && f2.r == 100 && f1.g == 0);
-    CfgRGB t0 = cfgColoreTappe(c, CFG_S_TRAMONTO, 45.0f), td = cfgColoreTappe(d, CFG_S_TRAMONTO, 45.0f);
+    CfgRGB t0 = cfgColoreTappe(c, CFG_S_TRAMONTO, cfgPosizione(d, CFG_TRAMONTO, 50.0f)), td = cfgColoreTappe(d, CFG_S_TRAMONTO, cfgPosizione(d, CFG_TRAMONTO, 50.0f));
     CHECK(t0.r == td.r && t0.g == td.g && t0.b == td.b);           // tramonto strip not in the file: defaults
     // only one phase rewritten: the other phases keep their default tappe
     PresepeConfig e; cfgDefault(e);
@@ -290,7 +299,7 @@ int main(int argc, char **argv) {
     // too many tappe: the 21st is an error
     std::string t = "[TRAMONTO]\n";
     for (int i = 0; i <= CFG_MAX_TAPPE; i++) t += "tramonto = " + std::to_string(i) + ", 1, 2, 3\n";
-    PresepeConfig g; cfgDefault(g); cfgParseBuffer(g, t.c_str());
+    PresepeConfig g; cfgDefault(g); soloFasiStoriche(g); cfgParseBuffer(g, t.c_str());
     CHECK(g.numTappe[CFG_S_TRAMONTO] == CFG_MAX_TAPPE && g.errori == 1);
   }
   // 8. default tappe: the historical key colours are where they used to be
@@ -301,13 +310,16 @@ int main(int argc, char **argv) {
     CHECK(q.r == 246 && q.g == 220 && q.b == 208);
     CfgRGB pk = cfgColoreTappe(d, CFG_S_TRAMONTO, cfgPosizione(d, CFG_TRAMONTO, 10.0f));
     CHECK(pk.r == 255 && pk.g == 0 && pk.b == 0);
-    CfgRGB off = cfgColoreTappe(d, CFG_S_ALBA, 20.0f), on = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 1.0f));
+    CfgRGB off = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_TRAMONTO, 50.0f)), on = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 1.0f));
     CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 0 && on.b == 0);   // rapid 1 % switch-on
     CfgRGB nb = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_NOTTE, 50.0f));      // night blue
     CHECK(nb.r == 9 && nb.g == 7 && nb.b == 255);
     CfgRGB n0 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_TRAMONTO, 35.0f)), n1 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 0.0f));
     CfgRGB n4 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 38.0f));
-    CHECK(n0.b == 5 && n1.b == 255 && n4.b == 255);                 // nearly off at 35 % of TRAMONTO, blue until 38 % of ALBA
+    CHECK(n0.b == 5 && n1.b == 255 && n4.b == 255);
+    CfgRGB sw = cfgColoreTappe(d, CFG_S_TRAMONTO, cfgPosizione(d, CFG_GIORNO, 50.0f)), aw = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_GIORNO, 15.0f));
+    CfgRGB s0 = cfgColoreTappe(d, CFG_S_TRAMONTO, 0.0f);
+    CHECK(sw.r == 246 && sw.g == 220 && sw.b == 208 && aw.r == 246 && aw.b == 208 && s0.r == 0);   // nearly white in GIORNO, off at its start                 // nearly off at 35 % of TRAMONTO, blue until 38 % of ALBA
     CfgRGB n2 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 20.0f)), n3 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 0.0f));
     CHECK(n2.b == 255 && n3.b > 0 && n3.b < 255);                   // full blue at 20 % of CREPUSCOLO, rising before
     CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 0.0f));              // ALBA 0 %: still off
