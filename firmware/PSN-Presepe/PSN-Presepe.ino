@@ -3579,7 +3579,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "spegni     = ALBA 99 - ALBA 100           ; ...fino all'ultimo 1 % dell'alba\n"
   "modo       = tremolio_sfalsato            ; ogni stella oscilla per conto suo\n"
   "tremolio   = 5 - 90                       ; % della luminosita' fra cui oscilla\n"
-  "periodo    = 2500                         ; ms di un'oscillazione completa\n"
+  "periodo    = 5000                         ; ms di un'oscillazione completa\n"
   "\n"
   "[SISTEMA]\n"
   "; Avvio rapido. 1 = dopo la schermata iniziale \"by Vanni\" (3 s, sempre presente:\n"

@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
     PresepeConfig e; cfgDefault(e); cfgParseBuffer(e, u.c_str());
     CHECK(e.errori == 0 && e.numCostellazioni == 2 && e.cost[0].n == 7 && e.cost[0].modo == COST_UNA_ALLA_VOLTA &&
           e.cost[1].n == 10 && e.cost[1].haColore && e.cost[1].modo == COST_TREMOLIO_SFALSATO &&
-          e.cost[1].trMin == 5 && e.cost[1].trMax == 90 && e.cost[1].periodoMs == 2500);
+          e.cost[1].trMin == 5 && e.cost[1].trMax == 90 && e.cost[1].periodoMs == 5000);
     // as shipped: the Cometa is active (10 stars of STELLE_01), lit from the start of the cycle to
     // the last 1 % of the dawn, at full brightness
     CHECK(c.wifiAbilitato == 3 && std::strcmp(c.wifiSsid, "wifi_presepe") == 0 && std::strcmp(c.wifiPassword, "presepe2026") == 0);
