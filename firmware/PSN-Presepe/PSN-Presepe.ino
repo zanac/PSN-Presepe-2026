@@ -332,15 +332,15 @@ static void tappa(PresepeConfig &c, uint8_t s, uint8_t fase, float pct, uint8_t 
 static void cfgTappeDefault(PresepeConfig &c) {
   for (uint8_t s = 0; s < CFG_NUM_STRISCE; s++) c.numTappe[s] = 0;
   // In ordine di tempo; ogni fase in cui la striscia lavora ha la tappa di inizio (0) e di fine (100).
-  // CIELO: caldo -> quasi bianco al 30 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
-  // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce; dal 35 % del TRAMONTO sale a un blu
+  // CIELO: caldo -> quasi bianco al 15 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
+  // all'85 % -> caldo a fine giorno; nel TRAMONTO sbiadisce; dal 35 % del TRAMONTO sale a un blu
   // notte (9,7,255) che raggiunge al 20 % del CREPUSCOLO, resta cosi' per tutta la NOTTE e fino
   // al 38 % dell'ALBA, poi schiarisce fino al caldo del GIORNO.
   tappa(c, CFG_S_CIELO, CFG_GIORNO,     0.0f, 210,  82,  18);
-  tappa(c, CFG_S_CIELO, CFG_GIORNO,    30.0f, 246, 220, 208);
+  tappa(c, CFG_S_CIELO, CFG_GIORNO,    15.0f, 246, 220, 208);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    45.0f, 255, 255, 255);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    55.0f, 255, 255, 255);
-  tappa(c, CFG_S_CIELO, CFG_GIORNO,    70.0f, 246, 220, 208);
+  tappa(c, CFG_S_CIELO, CFG_GIORNO,    85.0f, 246, 220, 208);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,   100.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,   0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  30.0f,  16,  16,  16);
@@ -3446,10 +3446,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "[GIORNO]\n"
   "; Cielo: dal caldo al quasi bianco, bianco pieno a mezzogiorno, di nuovo caldo.\n"
   "cielo    =   0,    210,  82,  18     ; inizio giorno: luce calda\n"
-  "cielo    =  30,    246, 220, 208     ; quasi bianca (80 % fra caldo e bianco)\n"
+  "cielo    =  15,    246, 220, 208     ; quasi bianca (80 % fra caldo e bianco)\n"
   "cielo    =  45,    255, 255, 255     ; bianco pieno...\n"
   "cielo    =  55,    255, 255, 255     ; ...tenuto fino a mezzogiorno\n"
-  "cielo    =  70,    246, 220, 208     ; di nuovo quasi bianca...\n"
+  "cielo    =  85,    246, 220, 208     ; di nuovo quasi bianca...\n"
   "cielo    = 100,    210,  82,  18     ; ...e a fine giorno di nuovo calda\n"
   "rele     = Grp_01_02, ON,  75         ; Grp_01_02 acceso al 75 % del giorno\n"
   "rele     = Grp_01_01, ON,  80         ; Grp_01_01 acceso all'80 % del giorno\n"

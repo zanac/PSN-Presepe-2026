@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 30 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco al 70 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta per tutta la NOTTE e fino al 38 % dell'ALBA, poi schiarisce mentre l'alba sbiadisce fino al colore caldo del giorno. Le strisce del tramonto e dell'alba si accendono solo nella loro fase.
+Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 15 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco all'85 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta per tutta la NOTTE e fino al 38 % dell'ALBA, poi schiarisce mentre l'alba sbiadisce fino al colore caldo del giorno. Le strisce del tramonto e dell'alba si accendono solo nella loro fase.
 
 Gestione degli errori:
 - Una riga sbagliata viene saltata e contata, e quella chiave mantiene il valore di default.
