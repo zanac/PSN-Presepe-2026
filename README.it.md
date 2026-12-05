@@ -602,12 +602,16 @@ tramonto =   1,  18,   0,   0     ; si accende rapidamente, rosso tenue
 tramonto =  10, 255,   0,   0     ; picco: rosso pieno
 tramonto =  82,  16,   0,   0     ; cala fino a un rosso tenue
 tramonto = 100,   0,   0,   0     ; spenta a fine tramonto
-rele     = 3, ON, 30              ; relè 3 acceso al 30 % del tramonto
+rele     = Grp_01_03, ON,  30     ; Grp_01_03 acceso al 30 % del tramonto
+rele     = Grp_01_04, ON,  35     ; Grp_01_04 acceso al 35 % del tramonto
+rele     = Grp_03_01, ON,  50     ; Grp_03_01 acceso a metà tramonto
+rele     = Grp_01_01, OFF, 70     ; Grp_01_01 e Grp_01_02 spenti al 70 % del tramonto
+rele     = Grp_01_02, OFF, 70
 ```
 
 Per aggiungere un colore intermedio, per esempio un passaggio arancio fra il picco rosso e il rosso tenue, basta una riga in mezzo: `tramonto = 60, 140, 30, 10`.
 
-**Relè.** Una riga è un evento: `rele = RELÈ, ON|OFF, %`. RELÈ è 1–16, `Grp_GG_RR` (relè = (GG − 1) × 4 + RR) o un nome definito in `[RELE]`. Un relè mantiene lo stato fino al suo evento successivo nello stesso ciclo; all'inizio di ogni ciclo (GIORNO 0 %) i relè non forzati con `forzaN` ripartono spenti. Per tenerne uno acceso a cavallo della fine del ciclo aggiungi `rele = N, ON, 0` in `[GIORNO]`. La prima riga `rele` valida sostituisce tutta la tabella di eventi predefinita (predefinito: relè 3 acceso al 30 % del TRAMONTO, spento al 50 % della NOTTE). Fino a 64 eventi.
+**Relè.** Una riga è un evento: `rele = RELÈ, ON|OFF, %`. RELÈ è 1–16, `Grp_GG_RR` (relè = (GG − 1) × 4 + RR) o un nome definito in `[RELE]`. Un relè mantiene lo stato fino al suo evento successivo nello stesso ciclo; all'inizio di ogni ciclo (GIORNO 0 %) i relè non forzati con `forzaN` ripartono spenti. Per tenerne uno acceso a cavallo della fine del ciclo aggiungi `rele = N, ON, 0` in `[GIORNO]`. La prima riga `rele` valida sostituisce tutta la tabella di eventi predefinita (predefinito: Grp_01_02 acceso al 75 % e Grp_01_01 all'80 % del GIORNO; Grp_01_03 al 30 %, Grp_01_04 al 35 % e Grp_03_01 al 50 % del TRAMONTO; Grp_01_01 e Grp_01_02 spenti al 70 % del TRAMONTO, Grp_01_04 e Grp_03_01 al 20 % della NOTTE, Grp_01_03 al 5 % dell'ALBA). Fino a 64 eventi.
 
 Esempio: il motorino del mulino sul relè 1 gira dal 10 % del GIORNO fino a quando arriva la notte.
 

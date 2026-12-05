@@ -412,11 +412,18 @@ void cfgDefault(PresepeConfig &c) {
   c.potInvertito = 1; c.partenzaInPausa = 0;
   // [FASI]
   c.pTramonto = 40.0f; c.pCrepuscolo = 50.0f; c.pNotte = 55.0f; c.pAlba = 85.0f;
-  // [RELE] - logica alta, nessuna forzatura, schedulazione storica di esempio.
+  // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
   c.releAttivoBasso = 0;
-  c.eventi[0].fase = CFG_TRAMONTO; c.eventi[0].rele = 2; c.eventi[0].acceso = 1; c.eventi[0].pct = 30;
-  c.eventi[1].fase = CFG_NOTTE;    c.eventi[1].rele = 2; c.eventi[1].acceso = 0; c.eventi[1].pct = 50;
-  c.numEventi = 2;
+  static const uint8_t EV[][4] = {             // fase, rele', acceso, %
+    { CFG_GIORNO,   1, 1, 75 }, { CFG_GIORNO,   0, 1, 80 },
+    { CFG_TRAMONTO, 2, 1, 30 }, { CFG_TRAMONTO, 3, 1, 35 }, { CFG_TRAMONTO, 8, 1, 50 },
+    { CFG_TRAMONTO, 0, 0, 70 }, { CFG_TRAMONTO, 1, 0, 70 },
+    { CFG_NOTTE,    3, 0, 20 }, { CFG_NOTTE,    8, 0, 20 },
+    { CFG_ALBA,     2, 0,  5 } };
+  c.numEventi = sizeof(EV) / sizeof(EV[0]);
+  for (uint8_t i = 0; i < c.numEventi; i++) {
+    c.eventi[i].fase = EV[i][0]; c.eventi[i].rele = EV[i][1]; c.eventi[i].acceso = EV[i][2]; c.eventi[i].pct = EV[i][3];
+  }
   // [CIELO] [TRAMONTO] [ALBA] - tappe che riproducono le curve storiche del firmware.
   cfgTappeDefault(c);
   // [COLORI]
@@ -1140,8 +1147,8 @@ void setup();
 // ============================================================
 // La tabella eventi e' in cfg.eventi (da [RELE] evento = FASE, RELE', ON|OFF, %).
 // Ogni evento e' persistente: il rele' mantiene lo stato fino al successivo
-// evento che lo riguarda. Default (senza SD): Grp_01_03 ON al 30% del TRAMONTO,
-// OFF al 50% della NOTTE. [RELE] forzaN = on|off|auto scavalca la tabella.
+// evento che lo riguarda. Default (senza SD): la tabella di cfgDefault (uguale a
+// PRESEPE.INI d'esempio). [RELE] forzaN = on|off|auto scavalca la tabella.
 #define NUM_EVENTI_RELE (cfg.numEventi)
 
 bool running = true;
@@ -3441,6 +3448,8 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =  55,    255, 255, 255     ; ...tenuto fino a mezzogiorno\n"
   "cielo    =  70,    246, 220, 208     ; di nuovo quasi bianca...\n"
   "cielo    = 100,    210,  82,  18     ; ...e a fine giorno di nuovo calda\n"
+  "rele     = Grp_01_02, ON,  75         ; Grp_01_02 acceso al 75 % del giorno\n"
+  "rele     = Grp_01_01, ON,  80         ; Grp_01_01 acceso all'80 % del giorno\n"
   "\n"
   "[TRAMONTO]\n"
   "; Il cielo sbiadisce e si spegne; la striscia sinistra fa il tramonto, solo rosso.\n"
@@ -3453,7 +3462,11 @@ const char INI_PREDEFINITO[] PROGMEM =
   "tramonto =  10,    255,   0,   0     ; picco: rosso pieno\n"
   "tramonto =  82,     16,   0,   0     ; cala fino a un rosso tenue\n"
   "tramonto = 100,      0,   0,   0     ; spenta a fine tramonto\n"
-  "rele     = 3, ON, 30                 ; Grp_01_03 acceso al 30 % del tramonto\n"
+  "rele     = Grp_01_03, ON,  30         ; Grp_01_03 acceso al 30 % del tramonto\n"
+  "rele     = Grp_01_04, ON,  35         ; Grp_01_04 acceso al 35 % del tramonto\n"
+  "rele     = Grp_03_01, ON,  50         ; Grp_03_01 acceso a meta' tramonto\n"
+  "rele     = Grp_01_01, OFF, 70         ; Grp_01_01 e Grp_01_02 spenti al 70 % del tramonto\n"
+  "rele     = Grp_01_02, OFF, 70\n"
   "\n"
   "[CREPUSCOLO]\n"
   "; Nessuna tappa: cielo, tramonto e alba restano spente (l'ultima tappa di ognuna\n"
@@ -3461,7 +3474,8 @@ const char INI_PREDEFINITO[] PROGMEM =
   "\n"
   "[NOTTE]\n"
   "; Nessuna tappa: le strisce restano spente; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
-  "rele     = 3, OFF, 50                ; Grp_01_03 spento a meta' notte\n"
+  "rele     = Grp_01_04, OFF, 20         ; Grp_01_04 e Grp_03_01 spenti al 20 % della notte\n"
+  "rele     = Grp_03_01, OFF, 20\n"
   "\n"
   "[ALBA]\n"
   "; La striscia destra fa l'alba, solo rosso; il cielo si riaccende al 38 % e sale fino al giorno.\n"
@@ -3474,6 +3488,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =  38,      0,   0,   0     ; ...e fino al 38 %\n"
   "cielo    =  39,     10,   4,   1     ; si accende rapidamente a un minimo caldo...\n"
   "cielo    = 100,    210,  82,  18     ; ...e sale fino al caldo del GIORNO\n"
+  "rele     = Grp_01_03, OFF,  5         ; Grp_01_03 spento al 5 % dell'alba\n"
   "\n"
   "[COLORI]\n"
   "; Limite di luminosita' per striscia, in % (0..100). Abbassa tutta la striscia in\n"

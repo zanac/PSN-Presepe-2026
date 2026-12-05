@@ -602,12 +602,16 @@ tramonto =   1,  18,   0,   0     ; switches on quickly, faint red
 tramonto =  10, 255,   0,   0     ; peak: full red
 tramonto =  82,  16,   0,   0     ; fades to a faint red
 tramonto = 100,   0,   0,   0     ; off at the end of the sunset
-rele     = 3, ON, 30              ; relay 3 on at 30 % of the sunset
+rele     = Grp_01_03, ON,  30     ; Grp_01_03 on at 30 % of the sunset
+rele     = Grp_01_04, ON,  35     ; Grp_01_04 on at 35 % of the sunset
+rele     = Grp_03_01, ON,  50     ; Grp_03_01 on at half sunset
+rele     = Grp_01_01, OFF, 70     ; Grp_01_01 and Grp_01_02 off at 70 % of the sunset
+rele     = Grp_01_02, OFF, 70
 ```
 
 To add an intermediate colour, for example an orange stage between the red peak and the faint red, add a line in between: `tramonto = 60, 140, 30, 10`.
 
-**Relays.** One line is one event: `rele = RELAY, ON|OFF, %`. RELAY is 1–16, `Grp_GG_RR` (relay = (GG − 1) × 4 + RR) or a name defined in `[RELE]`. A relay keeps its state until its next event in the same cycle; at the start of every cycle (GIORNO 0 %) the relays not forced by `forzaN` start off again. To keep one on across the end of the cycle, add `rele = N, ON, 0` in `[GIORNO]`. The first valid `rele` line replaces the whole default event table (default: relay 3 on at 30 % of TRAMONTO, off at 50 % of NOTTE). Up to 64 events.
+**Relays.** One line is one event: `rele = RELAY, ON|OFF, %`. RELAY is 1–16, `Grp_GG_RR` (relay = (GG − 1) × 4 + RR) or a name defined in `[RELE]`. A relay keeps its state until its next event in the same cycle; at the start of every cycle (GIORNO 0 %) the relays not forced by `forzaN` start off again. To keep one on across the end of the cycle, add `rele = N, ON, 0` in `[GIORNO]`. The first valid `rele` line replaces the whole default event table (default: Grp_01_02 on at 75 % and Grp_01_01 at 80 % of GIORNO; Grp_01_03 at 30 %, Grp_01_04 at 35 % and Grp_03_01 at 50 % of TRAMONTO; Grp_01_01 and Grp_01_02 off at 70 % of TRAMONTO, Grp_01_04 and Grp_03_01 at 20 % of NOTTE, Grp_01_03 at 5 % of ALBA). Up to 64 events.
 
 Example: a mill motor on relay 1 runs from 10 % of GIORNO until night falls.
 
