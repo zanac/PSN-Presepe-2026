@@ -99,9 +99,9 @@ Everything in `hardware/rev-d/kicad/`, `manufacturing/` (except the frozen order
 | **Buzzer** | passive piezo / magnetic buzzer | Key beeps and a start-up melody (optional) |
 | **microSD** | push-push slot on the board edge | `PRESEPE.INI` with all parameters; without a card the built-in defaults are used |
 
-Default phase boundaries, as % of the cycle: TRAMONTO 52.17 %, CREPUSCOLO 65.22 %, NOTTE 71.74 %, ALBA 89.13 %. ALBA ends at 100 %, where the next GIORNO begins.
+Default phase boundaries, as % of the cycle: TRAMONTO 55.81 %, CREPUSCOLO 69.77 %, NOTTE 76.74 %, ALBA 88.37 %. ALBA ends at 100 %, where the next GIORNO begins.
 
-Default cycle lengths: 46, 138 or 230 seconds, chosen by the potentiometer. At 230 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 40 s, ALBA 25 s.
+Default cycle lengths: 43, 129 or 215 seconds, chosen by the potentiometer. At 215 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 25 s, ALBA 25 s.
 
 ## 3. The Rev D board
 
@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 30 %, full white from 45 % to 55 %, nearly white again at 70 %, warm at the end of GIORNO; it fades in TRAMONTO and from 35 % rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held until 90 % of NOTTE and back to off at the end of NOTTE; it stays off until 38 % of ALBA, then switches on quickly to a faint warm glow and rises to the warm day colour. The sunset and dawn strips light up only in their own phase.
+The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 30 %, full white from 45 % to 55 %, nearly white again at 70 %, warm at the end of GIORNO; it fades in TRAMONTO and from 35 % rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held through NOTTE until 80 % of ALBA, then turns to the warm day colour. The sunset and dawn strips light up only in their own phase.
 
 How errors are handled:
 - A bad line is skipped and counted, and that key keeps its default.

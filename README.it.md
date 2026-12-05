@@ -99,9 +99,9 @@ Tutto il contenuto di `hardware/rev-d/kicad/`, `manufacturing/` (tranne la carte
 | **Buzzer** | buzzer passivo piezo o magnetico | Bip dei tasti e melodia all'avvio (opzionale) |
 | **microSD** | slot push-push sul bordo della scheda | `PRESEPE.INI` con tutti i parametri; senza scheda si usano i valori di default |
 
-Inizio delle fasi di default, in % del ciclo: TRAMONTO 52,17 %, CREPUSCOLO 65,22 %, NOTTE 71,74 %, ALBA 89,13 %. ALBA finisce al 100 %, dove riparte il GIORNO successivo.
+Inizio delle fasi di default, in % del ciclo: TRAMONTO 55,81 %, CREPUSCOLO 69,77 %, NOTTE 76,74 %, ALBA 88,37 %. ALBA finisce al 100 %, dove riparte il GIORNO successivo.
 
-Durate del ciclo di default: 46, 138 o 230 secondi, scelte col potenziometro. Con 230 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 40 s, ALBA 25 s.
+Durate del ciclo di default: 43, 129 o 215 secondi, scelte col potenziometro. Con 215 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 25 s, ALBA 25 s.
 
 ## 3. La scheda Rev D
 
@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 30 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco al 70 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta fino al 90 % della NOTTE e poi torna spento a fine NOTTE; resta spento fino al 38 % dell'ALBA, poi si accende rapidamente a un minimo caldo e sale fino al colore caldo del giorno. Le strisce del tramonto e dell'alba si accendono solo nella loro fase.
+Il cielo predefinito è: caldo a fine ALBA e a inizio GIORNO, quasi bianco (80 % della strada) al 30 %, bianco pieno dal 45 % al 55 %, di nuovo quasi bianco al 70 %, caldo a fine GIORNO; nel TRAMONTO sbiadisce e dal 35 % sale fino a un blu notte (9, 7, 255), raggiunto al 20 % del CREPUSCOLO, che resta per tutta la NOTTE e fino all'80 % dell'ALBA, poi passa al colore caldo del giorno. Le strisce del tramonto e dell'alba si accendono solo nella loro fase.
 
 Gestione degli errori:
 - Una riga sbagliata viene saltata e contata, e quella chiave mantiene il valore di default.

@@ -334,8 +334,8 @@ static void cfgTappeDefault(PresepeConfig &c) {
   // In ordine di tempo; ogni fase in cui la striscia lavora ha la tappa di inizio (0) e di fine (100).
   // CIELO: caldo -> quasi bianco al 30 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
   // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce; dal 35 % del TRAMONTO sale a un blu
-  // notte (9,7,255) che raggiunge al 20 % del CREPUSCOLO, resta cosi' fino al 90 % della NOTTE e torna spento; resta spento fino al
-  // 38 % dell'ALBA, si accende rapidamente (1 %) a un minimo caldo e sale fino al GIORNO.
+  // notte (9,7,255) che raggiunge al 20 % del CREPUSCOLO, resta cosi' per tutta la NOTTE e fino
+  // all'80 % dell'ALBA, poi passa al caldo del GIORNO.
   tappa(c, CFG_S_CIELO, CFG_GIORNO,     0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    30.0f, 246, 220, 208);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    45.0f, 255, 255, 255);
@@ -346,13 +346,11 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  30.0f,  16,  16,  16);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  35.0f,   5,   5,   5);   // blu notte: sale dal 35 % del TRAMONTO
   tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 20.0f,  9,   7, 255);   // al 20 % del CREPUSCOLO,
-  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 100.0f,  9,   7, 255);   // resta fino al 90 % della NOTTE
-  tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e torna spento a fine NOTTE
-  tappa(c, CFG_S_CIELO, CFG_NOTTE,     90.0f,   9,   7, 255);
-  tappa(c, CFG_S_CIELO, CFG_NOTTE,    100.0f,   0,   0,   0);
-  tappa(c, CFG_S_CIELO, CFG_ALBA,       0.0f,   0,   0,   0);
-  tappa(c, CFG_S_CIELO, CFG_ALBA,      38.0f,   0,   0,   0);
-  tappa(c, CFG_S_CIELO, CFG_ALBA,      39.0f,  10,   4,   1);
+  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 100.0f,  9,   7, 255);   // resta per tutta la NOTTE
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e fino all'80 % dell'ALBA,
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,    100.0f,   9,   7, 255);   // poi va al caldo del GIORNO
+  tappa(c, CFG_S_CIELO, CFG_ALBA,       0.0f,   9,   7, 255);
+  tappa(c, CFG_S_CIELO, CFG_ALBA,      80.0f,   9,   7, 255);
   tappa(c, CFG_S_CIELO, CFG_ALBA,     100.0f, 210,  82,  18);
   // TRAMONTO (striscia sinistra): solo rosso, accesa solo nella fase TRAMONTO, accensione rapida (1 %).
   tappa(c, CFG_S_TRAMONTO, CFG_TRAMONTO,   0.0f,   0,  0,  0);
@@ -412,11 +410,11 @@ CfgRGB cfgColoreTappe(const PresepeConfig &c, uint8_t s, float p) {
 void cfgDefault(PresepeConfig &c) {
   memset(&c, 0, sizeof(c));
   // [CICLO] - 1 / 3 / 5 minuti, pot invertito come nel cablaggio storico.
-  c.durataMs[0] = 46000UL; c.durataMs[1] = 138000UL; c.durataMs[2] = 230000UL;
+  c.durataMs[0] = 43000UL; c.durataMs[1] = 129000UL; c.durataMs[2] = 215000UL;
   c.potMin = 0; c.potMax = 1023;  // Rev D: pot esterno alimentato a 5 V -> corsa 0..1023
   c.potInvertito = 1; c.partenzaInPausa = 0;
   // [FASI]
-  c.pTramonto = 52.17f; c.pCrepuscolo = 65.22f; c.pNotte = 71.74f; c.pAlba = 89.13f;
+  c.pTramonto = 55.81f; c.pCrepuscolo = 69.77f; c.pNotte = 76.74f; c.pAlba = 88.37f;
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
   c.releAttivoBasso = 0;
   static const uint8_t EV[][4] = {             // fase, rele', acceso, %
@@ -914,7 +912,7 @@ void cfgValida(PresepeConfig &c) {
   // di ripiego qui sotto sono gli stessi di cfgDefault().
   // fasi strettamente crescenti, altrimenti tutte di default
   if (!(c.pTramonto < c.pCrepuscolo && c.pCrepuscolo < c.pNotte && c.pNotte < c.pAlba)) {
-    c.pTramonto = 52.17f; c.pCrepuscolo = 65.22f; c.pNotte = 71.74f; c.pAlba = 89.13f;
+    c.pTramonto = 55.81f; c.pCrepuscolo = 69.77f; c.pNotte = 76.74f; c.pAlba = 88.37f;
     errore(c, 0xFFFF);
   }
   if (c.potMax - c.potMin < 30) { c.potMin = 0; c.potMax = 1023; errore(c, 0xFFFF); }
@@ -3368,9 +3366,9 @@ const char INI_PREDEFINITO[] PROGMEM =
   "\n"
   "[CICLO]\n"
   "; Il potenziometro sceglie fra tre durate del ciclo completo (in secondi, 10..86400).\n"
-  "durata1 = 46          ; primo terzo della corsa della manopola\n"
-  "durata2 = 138         ; terzo centrale\n"
-  "durata3 = 230         ; ultimo terzo\n"
+  "durata1 = 43          ; primo terzo della corsa della manopola\n"
+  "durata2 = 129         ; terzo centrale\n"
+  "durata3 = 215         ; ultimo terzo\n"
   "; Corsa utile della manopola, letta su A0 (0..1023). Con il potenziometro alimentato\n"
   "; a 5 V dalla scheda Rev D la corsa e' 0..1023. Vecchi cablaggi misuravano 0..680.\n"
   "pot_min = 0\n"
@@ -3382,10 +3380,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; Inizio di ogni fase, in % del ciclo completo. Il GIORNO parte sempre da 0 e\n"
   "; l'ALBA finisce a 100. I valori devono essere crescenti, altrimenti tornano\n"
   "; tutti e quattro ai predefiniti.\n"
-  "tramonto   = 52.17\n"
-  "crepuscolo = 65.22\n"
-  "notte      = 71.74\n"
-  "alba       = 89.13\n"
+  "tramonto   = 55.81\n"
+  "crepuscolo = 69.77\n"
+  "notte      = 76.74\n"
+  "alba       = 88.37\n"
   "\n"
   "[RELE]\n"
   "; Logica delle uscite: alta = livello HIGH eccita il rele'.\n"
@@ -3479,24 +3477,22 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    = 100,      9,   7, 255     ; ...fino a fine crepuscolo\n"
   "\n"
   "[NOTTE]\n"
-  "; Il cielo resta blu notte e nell'ultimo 10 % torna spento; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
+  "; Il cielo resta blu notte per tutta la notte; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
   "cielo    =   0,      9,   7, 255     ; blu notte...\n"
-  "cielo    =  90,      9,   7, 255     ; ...fino al 90 % della notte\n"
-  "cielo    = 100,      0,   0,   0     ; spento a fine notte\n"
+  "cielo    = 100,      9,   7, 255     ; ...per tutta la notte\n"
   "rele     = Grp_01_04, OFF, 20         ; Grp_01_04 e Grp_03_01 spenti al 20 % della notte\n"
   "rele     = Grp_03_01, OFF, 20\n"
   "\n"
   "[ALBA]\n"
-  "; La striscia destra fa l'alba, solo rosso; il cielo si riaccende al 38 % e sale fino al giorno.\n"
+  "; La striscia destra fa l'alba, solo rosso; il cielo resta blu notte fino all'80 %, poi va al caldo del giorno.\n"
   "alba     =   0,      0,   0,   0     ; spenta all'inizio dell'alba\n"
   "alba     =   1,     18,   0,   0     ; si accende rapidamente, rosso tenue\n"
   "alba     =  38,    255,   0,   0     ; picco: rosso pieno\n"
   "alba     =  82,     16,   0,   0     ; cala fino a un rosso tenue\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine alba\n"
-  "cielo    =   0,      0,   0,   0     ; cielo spento all'inizio dell'alba...\n"
-  "cielo    =  38,      0,   0,   0     ; ...e fino al 38 %\n"
-  "cielo    =  39,     10,   4,   1     ; si accende rapidamente a un minimo caldo...\n"
-  "cielo    = 100,    210,  82,  18     ; ...e sale fino al caldo del GIORNO\n"
+  "cielo    =   0,      9,   7, 255     ; cielo ancora blu notte...\n"
+  "cielo    =  80,      9,   7, 255     ; ...fino all'80 % dell'alba...\n"
+  "cielo    = 100,    210,  82,  18     ; ...poi passa al caldo del GIORNO\n"
   "rele     = Grp_01_03, OFF,  5         ; Grp_01_03 spento al 5 % dell'alba\n"
   "\n"
   "[COLORI]\n"
