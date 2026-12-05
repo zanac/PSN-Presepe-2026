@@ -99,9 +99,9 @@ Tutto il contenuto di `hardware/rev-d/kicad/`, `manufacturing/` (tranne la carte
 | **Buzzer** | buzzer passivo piezo o magnetico | Bip dei tasti e melodia all'avvio (opzionale) |
 | **microSD** | slot push-push sul bordo della scheda | `PRESEPE.INI` con tutti i parametri; senza scheda si usano i valori di default |
 
-Inizio delle fasi di default, in % del ciclo: TRAMONTO 55,81 %, CREPUSCOLO 69,77 %, NOTTE 76,74 %, ALBA 88,37 %. ALBA finisce al 100 %, dove riparte il GIORNO successivo.
+Inizio delle fasi di default, in % del ciclo: TRAMONTO 51,28 %, CREPUSCOLO 66,67 %, NOTTE 74,36 %, ALBA 87,18 %. ALBA finisce al 100 %, dove riparte il GIORNO successivo.
 
-Durate del ciclo di default: 43, 129 o 215 secondi, scelte col potenziometro. Con 215 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 25 s, ALBA 25 s.
+Durate del ciclo di default: 39, 117 o 195 secondi, scelte col potenziometro. Con 195 s: GIORNO 100 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 25 s, ALBA 25 s.
 
 ## 3. La scheda Rev D
 
