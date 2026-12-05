@@ -333,8 +333,8 @@ static void cfgTappeDefault(PresepeConfig &c) {
   for (uint8_t s = 0; s < CFG_NUM_STRISCE; s++) c.numTappe[s] = 0;
   // In ordine di tempo; ogni fase in cui la striscia lavora ha la tappa di inizio (0) e di fine (100).
   // CIELO: caldo -> quasi bianco al 30 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
-  // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce e si spegne; nel CREPUSCOLO sale a un blu
-  // notte (9,7,255), resta cosi' fino al 90 % della NOTTE e torna spento; resta spento fino al
+  // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce e si spegne; dal 75 % del TRAMONTO sale a un blu
+  // notte (9,7,255) che raggiunge al 20 % del CREPUSCOLO, resta cosi' fino al 90 % della NOTTE e torna spento; resta spento fino al
   // 38 % dell'ALBA, si accende rapidamente (1 %) a un minimo caldo e sale fino al GIORNO.
   tappa(c, CFG_S_CIELO, CFG_GIORNO,     0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    30.0f, 246, 220, 208);
@@ -345,8 +345,8 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,   0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  30.0f,  16,  16,  16);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  38.0f,   0,   0,   0);
-  tappa(c, CFG_S_CIELO, CFG_TRAMONTO, 100.0f,   0,   0,   0);
-  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 0.0f,   0,   0,   0);   // blu notte: sale nel CREPUSCOLO,
+  tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  75.0f,   0,   0,   0);   // blu notte: sale dal 75 % del TRAMONTO
+  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 20.0f,  9,   7, 255);   // al 20 % del CREPUSCOLO,
   tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 100.0f,  9,   7, 255);   // resta fino al 90 % della NOTTE
   tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e torna spento a fine NOTTE
   tappa(c, CFG_S_CIELO, CFG_NOTTE,     90.0f,   9,   7, 255);
@@ -3462,7 +3462,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =   0,    210,  82,  18     ; calda all'inizio del tramonto (come a fine giorno)\n"
   "cielo    =  30,     16,  16,  16     ; perde colore fino a un bianco tenue\n"
   "cielo    =  38,      0,   0,   0     ; spenta...\n"
-  "cielo    = 100,      0,   0,   0     ; ...fino a fine tramonto\n"
+  "cielo    =  75,      0,   0,   0     ; ...fino al 75 %, poi sale verso il blu notte del crepuscolo\n"
   "tramonto =   0,      0,   0,   0     ; spenta all'inizio del tramonto\n"
   "tramonto =   1,     18,   0,   0     ; si accende rapidamente, rosso tenue\n"
   "tramonto =  10,    255,   0,   0     ; picco: rosso pieno\n"
@@ -3475,10 +3475,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "rele     = Grp_01_02, OFF, 70\n"
   "\n"
   "[CREPUSCOLO]\n"
-  "; Il cielo sale da spento a un blu notte pieno; tramonto e alba restano spente.\n"
+  "; Il cielo arriva al blu notte al 20 % (sale dal 75 % del tramonto); tramonto e alba restano spente.\n"
   "; Compaiono le stelle (vedi [STELLE_01] e [STELLE_02]).\n"
-  "cielo    =   0,      0,   0,   0     ; spento all'inizio del crepuscolo...\n"
-  "cielo    = 100,      9,   7, 255     ; ...blu notte a fine crepuscolo\n"
+  "cielo    =  20,      9,   7, 255     ; blu notte dal 20 % del crepuscolo...\n"
+  "cielo    = 100,      9,   7, 255     ; ...fino a fine crepuscolo\n"
   "\n"
   "[NOTTE]\n"
   "; Il cielo resta blu notte e nell'ultimo 10 % torna spento; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
