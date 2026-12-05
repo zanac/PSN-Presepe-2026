@@ -259,14 +259,14 @@ int main(int argc, char **argv) {
     CHECK(c.tappe[CFG_S_CIELO][0].fase == CFG_GIORNO && c.tappe[CFG_S_CIELO][0].pct == 0.0f);
     CHECK(c.tappe[CFG_S_CIELO][1].pct == 50.0f && c.tappe[CFG_S_CIELO][4].fase == CFG_ALBA);
     CHECK(c.tappe[CFG_S_CIELO][2].col.r == 200 && c.tappe[CFG_S_CIELO][3].col.r == 10);
-    // GIORNO = 0..40 % of the cycle: at 10 % (= 25 % of GIORNO, half way to the 50 % tappa) linear gives 100
-    CfgRGB a = cfgColoreTappe(c, CFG_S_CIELO, 10.0f);
+    // at 25 % of GIORNO (half way to the 50 % tappa) linear gives 100
+    CfgRGB a = cfgColoreTappe(c, CFG_S_CIELO, cfgPosizione(c, CFG_GIORNO, 25.0f));
     CHECK(a.r == 100 && a.g == 50 && a.b == 0);
-    CfgRGB b = cfgColoreTappe(c, CFG_S_CIELO, 30.0f);             // between 50 % GIORNO and TRAMONTO 0: constant
+    CfgRGB b = cfgColoreTappe(c, CFG_S_CIELO, cfgPosizione(c, CFG_GIORNO, 75.0f));             // between 50 % GIORNO and TRAMONTO 0: constant
     CHECK(b.r == 200 && b.g == 100);
-    CfgRGB s1 = cfgColoreTappe(c, CFG_S_CIELO, 40.0f);            // exactly at the step: the later tappa wins
+    CfgRGB s1 = cfgColoreTappe(c, CFG_S_CIELO, cfgPosizione(c, CFG_TRAMONTO, 0.0f));            // exactly at the step: the later tappa wins
     CHECK(s1.r == 10 && s1.g == 10 && s1.b == 10);
-    CfgRGB w = cfgColoreTappe(c, CFG_S_CIELO, 70.0f);             // TRAMONTO 0 (40 %) -> ALBA 100 (100 %): x = 0.5
+    CfgRGB w = cfgColoreTappe(c, CFG_S_CIELO, (cfgPosizione(c, CFG_TRAMONTO, 0.0f) + 100.0f) / 2.0f);   // TRAMONTO 0 -> ALBA 100: x = 0.5
     CHECK(w.r == 5 && w.g == 5 && w.b == 5);
     CfgRGB z = cfgColoreTappe(c, CFG_S_CIELO, 0.0f);
     CHECK(z.r == 0 && z.g == 0 && z.b == 0);
@@ -278,7 +278,7 @@ int main(int argc, char **argv) {
     PresepeConfig e; cfgDefault(e);
     cfgParseBuffer(e, "[TRAMONTO]\ncielo = 0, 1, 2, 3\n");
     CHECK(e.errori == 0 && e.numTappe[CFG_S_CIELO] == d.numTappe[CFG_S_CIELO] - 4 + 1);
-    CfgRGB noon = cfgColoreTappe(e, CFG_S_CIELO, 20.0f);           // GIORNO 50 %: default white plateau
+    CfgRGB noon = cfgColoreTappe(e, CFG_S_CIELO, cfgPosizione(e, CFG_GIORNO, 50.0f));           // GIORNO 50 %: default white plateau
     CHECK(noon.r == 255 && noon.g == 255 && noon.b == 255);
     // too many tappe: the 21st is an error
     std::string t = "[TRAMONTO]\n";
@@ -288,7 +288,7 @@ int main(int argc, char **argv) {
   }
   // 8. default tappe: the historical key colours are where they used to be
   {
-    CfgRGB g = cfgColoreTappe(d, CFG_S_CIELO, 0.0f), wh = cfgColoreTappe(d, CFG_S_CIELO, 40.0f * 0.50f);
+    CfgRGB g = cfgColoreTappe(d, CFG_S_CIELO, 0.0f), wh = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 50.0f));
     CHECK(g.r == 210 && g.g == 82 && g.b == 18); CHECK(wh.r == 255 && wh.g == 255 && wh.b == 255);   // noon plateau 45..55 %
     CfgRGB q = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 30.0f));
     CHECK(q.r == 246 && q.g == 220 && q.b == 208);
@@ -296,7 +296,7 @@ int main(int argc, char **argv) {
     CHECK(pk.r == 255 && pk.g == 0 && pk.b == 0);
     CfgRGB off = cfgColoreTappe(d, CFG_S_ALBA, 20.0f), on = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 1.0f));
     CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 0 && on.b == 0);   // rapid 1 % switch-on
-    CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, 85.0f);              // ALBA 0 %: still off
+    CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 0.0f));              // ALBA 0 %: still off
     CHECK(a0.r == 0 && a0.g == 0 && a0.b == 0);
     CfgRGB eod = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 100.0f));   // end of GIORNO: warm
     CHECK(eod.r == 210 && eod.g == 82 && eod.b == 18);
