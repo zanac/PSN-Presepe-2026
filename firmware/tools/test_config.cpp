@@ -284,7 +284,7 @@ int main(int argc, char **argv) {
     // only one phase rewritten: the other phases keep their default tappe
     PresepeConfig e; cfgDefault(e);
     cfgParseBuffer(e, "[TRAMONTO]\ncielo = 0, 1, 2, 3\n");
-    CHECK(e.errori == 0 && e.numTappe[CFG_S_CIELO] == d.numTappe[CFG_S_CIELO] - 4 + 1);
+    CHECK(e.errori == 0 && e.numTappe[CFG_S_CIELO] == d.numTappe[CFG_S_CIELO] - 3 + 1);
     CfgRGB noon = cfgColoreTappe(e, CFG_S_CIELO, cfgPosizione(e, CFG_GIORNO, 50.0f));           // GIORNO 50 %: default white plateau
     CHECK(noon.r == 255 && noon.g == 255 && noon.b == 255);
     // too many tappe: the 21st is an error
@@ -305,8 +305,8 @@ int main(int argc, char **argv) {
     CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 0 && on.b == 0);   // rapid 1 % switch-on
     CfgRGB nb = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_NOTTE, 50.0f));      // night blue
     CHECK(nb.r == 9 && nb.g == 7 && nb.b == 255);
-    CfgRGB n0 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_TRAMONTO, 75.0f)), n1 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 0.0f));
-    CHECK(n0.b == 0 && n1.b == 0);                                  // off at 75 % of TRAMONTO and at the end of NOTTE
+    CfgRGB n0 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_TRAMONTO, 35.0f)), n1 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 0.0f));
+    CHECK(n0.b == 5 && n1.b == 0);                                  // nearly off at 35 % of TRAMONTO, off at the end of NOTTE
     CfgRGB n2 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 20.0f)), n3 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 0.0f));
     CHECK(n2.b == 255 && n3.b > 0 && n3.b < 255);                   // full blue at 20 % of CREPUSCOLO, rising before
     CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 0.0f));              // ALBA 0 %: still off

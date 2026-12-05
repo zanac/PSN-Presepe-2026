@@ -626,7 +626,7 @@ rele = Mulino, ON, 10
 rele = Mulino, OFF, 0
 ```
 
-The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 30 %, full white from 45 % to 55 %, nearly white again at 70 %, warm at the end of GIORNO; it fades and switches off in TRAMONTO; from 75 % of TRAMONTO it rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held until 90 % of NOTTE and back to off at the end of NOTTE; it stays off until 38 % of ALBA, then switches on quickly to a faint warm glow and rises to the warm day colour. The sunset and dawn strips light up only in their own phase.
+The default sky is: warm at dawn's end and at the start of GIORNO, nearly white (80 % of the way) at 30 %, full white from 45 % to 55 %, nearly white again at 70 %, warm at the end of GIORNO; it fades in TRAMONTO and from 35 % rises to a night blue (9, 7, 255), reached at 20 % of CREPUSCOLO and held until 90 % of NOTTE and back to off at the end of NOTTE; it stays off until 38 % of ALBA, then switches on quickly to a faint warm glow and rises to the warm day colour. The sunset and dawn strips light up only in their own phase.
 
 How errors are handled:
 - A bad line is skipped and counted, and that key keeps its default.
