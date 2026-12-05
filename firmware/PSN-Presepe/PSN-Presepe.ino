@@ -333,7 +333,8 @@ static void cfgTappeDefault(PresepeConfig &c) {
   for (uint8_t s = 0; s < CFG_NUM_STRISCE; s++) c.numTappe[s] = 0;
   // In ordine di tempo; ogni fase in cui la striscia lavora ha la tappa di inizio (0) e di fine (100).
   // CIELO: caldo -> quasi bianco al 30 % del GIORNO -> bianco pieno 45..55 % -> quasi bianco
-  // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce e si spegne; resta spento fino al
+  // al 70 % -> caldo a fine giorno; nel TRAMONTO sbiadisce e si spegne; nel CREPUSCOLO sale a un blu
+  // notte (9,7,255), resta cosi' fino al 90 % della NOTTE e torna spento; resta spento fino al
   // 38 % dell'ALBA, si accende rapidamente (1 %) a un minimo caldo e sale fino al GIORNO.
   tappa(c, CFG_S_CIELO, CFG_GIORNO,     0.0f, 210,  82,  18);
   tappa(c, CFG_S_CIELO, CFG_GIORNO,    30.0f, 246, 220, 208);
@@ -345,6 +346,11 @@ static void cfgTappeDefault(PresepeConfig &c) {
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  30.0f,  16,  16,  16);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO,  38.0f,   0,   0,   0);
   tappa(c, CFG_S_CIELO, CFG_TRAMONTO, 100.0f,   0,   0,   0);
+  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 0.0f,   0,   0,   0);   // blu notte: sale nel CREPUSCOLO,
+  tappa(c, CFG_S_CIELO, CFG_CREPUSCOLO, 100.0f,  9,   7, 255);   // resta fino al 90 % della NOTTE
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,      0.0f,   9,   7, 255);   // e torna spento a fine NOTTE
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,     90.0f,   9,   7, 255);
+  tappa(c, CFG_S_CIELO, CFG_NOTTE,    100.0f,   0,   0,   0);
   tappa(c, CFG_S_CIELO, CFG_ALBA,       0.0f,   0,   0,   0);
   tappa(c, CFG_S_CIELO, CFG_ALBA,      38.0f,   0,   0,   0);
   tappa(c, CFG_S_CIELO, CFG_ALBA,      39.0f,  10,   4,   1);
@@ -3469,11 +3475,16 @@ const char INI_PREDEFINITO[] PROGMEM =
   "rele     = Grp_01_02, OFF, 70\n"
   "\n"
   "[CREPUSCOLO]\n"
-  "; Nessuna tappa: cielo, tramonto e alba restano spente (l'ultima tappa di ognuna\n"
-  "; e' 0,0,0 e la successiva anche). Compaiono le stelle (vedi [STELLE_01] e [STELLE_02]).\n"
+  "; Il cielo sale da spento a un blu notte pieno; tramonto e alba restano spente.\n"
+  "; Compaiono le stelle (vedi [STELLE_01] e [STELLE_02]).\n"
+  "cielo    =   0,      0,   0,   0     ; spento all'inizio del crepuscolo...\n"
+  "cielo    = 100,      9,   7, 255     ; ...blu notte a fine crepuscolo\n"
   "\n"
   "[NOTTE]\n"
-  "; Nessuna tappa: le strisce restano spente; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
+  "; Il cielo resta blu notte e nell'ultimo 10 % torna spento; stelle accese (vedi [STELLE_01] e [STELLE_02]).\n"
+  "cielo    =   0,      9,   7, 255     ; blu notte...\n"
+  "cielo    =  90,      9,   7, 255     ; ...fino al 90 % della notte\n"
+  "cielo    = 100,      0,   0,   0     ; spento a fine notte\n"
   "rele     = Grp_01_04, OFF, 20         ; Grp_01_04 e Grp_03_01 spenti al 20 % della notte\n"
   "rele     = Grp_03_01, OFF, 20\n"
   "\n"

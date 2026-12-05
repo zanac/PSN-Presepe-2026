@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
     std::printf("example file: %u lines, %u errors (first %u)\n", c.righeLette, c.errori, c.primaRigaErrata);
     CHECK(c.errori == 0); CHECK(sameScenography(c, d)); CHECK(c.eventiDaFile == 1); CHECK(c.numEventi == 10);
     // bit = phase: CIELO in GIORNO, TRAMONTO, ALBA; tramonto strip in TRAMONTO; alba strip in ALBA
-    CHECK(c.tappeDaFile[CFG_S_CIELO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO) | (1 << CFG_ALBA)));
+    CHECK(c.tappeDaFile[CFG_S_CIELO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO) | (1 << CFG_CREPUSCOLO) | (1 << CFG_NOTTE) | (1 << CFG_ALBA)));
     CHECK(c.tappeDaFile[CFG_S_TRAMONTO] == (1 << CFG_TRAMONTO) && c.tappeDaFile[CFG_S_ALBA] == (1 << CFG_ALBA));
     // the two commented-out constellation examples are valid once uncommented
     std::string t = ss.str(), u; std::istringstream in(t); std::string l; bool dentro = false;
@@ -239,6 +239,13 @@ int main(int argc, char **argv) {
   //    per-phase replacement of the defaults, any order, errors
   {
     PresepeConfig c; cfgDefault(c);
+    {   // drop the default night-blue sky tappe (CREPUSCOLO, NOTTE): this test counts the sky tappe
+      uint8_t n = 0;
+      for (uint8_t i = 0; i < c.numTappe[CFG_S_CIELO]; i++)
+        if (c.tappe[CFG_S_CIELO][i].fase != CFG_CREPUSCOLO && c.tappe[CFG_S_CIELO][i].fase != CFG_NOTTE)
+          c.tappe[CFG_S_CIELO][n++] = c.tappe[CFG_S_CIELO][i];
+      c.numTappe[CFG_S_CIELO] = n;
+    }
     cfgParseBuffer(c,
       "[ALBA]\n"
       "cielo = 100, 0, 0, 0\n"                  // replaces the default ALBA tappe of the sky
@@ -296,6 +303,10 @@ int main(int argc, char **argv) {
     CHECK(pk.r == 255 && pk.g == 0 && pk.b == 0);
     CfgRGB off = cfgColoreTappe(d, CFG_S_ALBA, 20.0f), on = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 1.0f));
     CHECK(off.r == 0 && off.g == 0 && off.b == 0); CHECK(on.r == 18 && on.g == 0 && on.b == 0);   // rapid 1 % switch-on
+    CfgRGB nb = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_NOTTE, 50.0f));      // night blue
+    CHECK(nb.r == 9 && nb.g == 7 && nb.b == 255);
+    CfgRGB n0 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_CREPUSCOLO, 0.0f)), n1 = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_ALBA, 0.0f));
+    CHECK(n0.b == 0 && n1.b == 0);                                  // off at the start of CREPUSCOLO and at the end of NOTTE
     CfgRGB a0 = cfgColoreTappe(d, CFG_S_ALBA, cfgPosizione(d, CFG_ALBA, 0.0f));              // ALBA 0 %: still off
     CHECK(a0.r == 0 && a0.g == 0 && a0.b == 0);
     CfgRGB eod = cfgColoreTappe(d, CFG_S_CIELO, cfgPosizione(d, CFG_GIORNO, 100.0f));   // end of GIORNO: warm
