@@ -407,11 +407,11 @@ CfgRGB cfgColoreTappe(const PresepeConfig &c, uint8_t s, float p) {
 void cfgDefault(PresepeConfig &c) {
   memset(&c, 0, sizeof(c));
   // [CICLO] - 1 / 3 / 5 minuti, pot invertito come nel cablaggio storico.
-  c.durataMs[0] = 50000UL; c.durataMs[1] = 150000UL; c.durataMs[2] = 250000UL;
+  c.durataMs[0] = 46000UL; c.durataMs[1] = 138000UL; c.durataMs[2] = 230000UL;
   c.potMin = 0; c.potMax = 1023;  // Rev D: pot esterno alimentato a 5 V -> corsa 0..1023
   c.potInvertito = 1; c.partenzaInPausa = 0;
   // [FASI]
-  c.pTramonto = 48.0f; c.pCrepuscolo = 60.0f; c.pNotte = 66.0f; c.pAlba = 82.0f;
+  c.pTramonto = 52.17f; c.pCrepuscolo = 65.22f; c.pNotte = 71.74f; c.pAlba = 89.13f;
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
   c.releAttivoBasso = 0;
   static const uint8_t EV[][4] = {             // fase, rele', acceso, %
@@ -909,7 +909,7 @@ void cfgValida(PresepeConfig &c) {
   // di ripiego qui sotto sono gli stessi di cfgDefault().
   // fasi strettamente crescenti, altrimenti tutte di default
   if (!(c.pTramonto < c.pCrepuscolo && c.pCrepuscolo < c.pNotte && c.pNotte < c.pAlba)) {
-    c.pTramonto = 48.0f; c.pCrepuscolo = 60.0f; c.pNotte = 66.0f; c.pAlba = 82.0f;
+    c.pTramonto = 52.17f; c.pCrepuscolo = 65.22f; c.pNotte = 71.74f; c.pAlba = 89.13f;
     errore(c, 0xFFFF);
   }
   if (c.potMax - c.potMin < 30) { c.potMin = 0; c.potMax = 1023; errore(c, 0xFFFF); }
@@ -3363,9 +3363,9 @@ const char INI_PREDEFINITO[] PROGMEM =
   "\n"
   "[CICLO]\n"
   "; Il potenziometro sceglie fra tre durate del ciclo completo (in secondi, 10..86400).\n"
-  "durata1 = 50          ; primo terzo della corsa della manopola\n"
-  "durata2 = 150         ; terzo centrale\n"
-  "durata3 = 250         ; ultimo terzo\n"
+  "durata1 = 46          ; primo terzo della corsa della manopola\n"
+  "durata2 = 138         ; terzo centrale\n"
+  "durata3 = 230         ; ultimo terzo\n"
   "; Corsa utile della manopola, letta su A0 (0..1023). Con il potenziometro alimentato\n"
   "; a 5 V dalla scheda Rev D la corsa e' 0..1023. Vecchi cablaggi misuravano 0..680.\n"
   "pot_min = 0\n"
@@ -3377,10 +3377,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; Inizio di ogni fase, in % del ciclo completo. Il GIORNO parte sempre da 0 e\n"
   "; l'ALBA finisce a 100. I valori devono essere crescenti, altrimenti tornano\n"
   "; tutti e quattro ai predefiniti.\n"
-  "tramonto   = 48\n"
-  "crepuscolo = 60\n"
-  "notte      = 66\n"
-  "alba       = 82\n"
+  "tramonto   = 52.17\n"
+  "crepuscolo = 65.22\n"
+  "notte      = 71.74\n"
+  "alba       = 89.13\n"
   "\n"
   "[RELE]\n"
   "; Logica delle uscite: alta = livello HIGH eccita il rele'.\n"

@@ -295,7 +295,7 @@ const MAX_TAPPE = 20, MAX_EVENTI = 64, MAX_COSTELLAZIONI = 8;
 function defaults() {
   const t = (fase, pct, r, g, b) => ({ fase, pct, col: [r, g, b], curva: 0 });
   return {
-    durate: [50, 150, 250], fasi: [48, 60, 66, 82],
+    durate: [46, 138, 230], fasi: [52.17, 65.22, 71.74, 89.13],
     nomi: Array(16).fill(""), forza: Array(16).fill(0),
     eventi: [[0,1,1,75], [0,0,1,80], [1,2,1,30], [1,3,1,35], [1,8,1,50], [1,0,0,70], [1,1,0,70], [3,3,0,20], [3,8,0,20], [4,2,0,5]]
       .map(([fase, rele, acceso, pct]) => ({ fase, rele, acceso, pct })), eventiDaFile: false,

@@ -99,9 +99,9 @@ Everything in `hardware/rev-d/kicad/`, `manufacturing/` (except the frozen order
 | **Buzzer** | passive piezo / magnetic buzzer | Key beeps and a start-up melody (optional) |
 | **microSD** | push-push slot on the board edge | `PRESEPE.INI` with all parameters; without a card the built-in defaults are used |
 
-Default phase boundaries, as % of the cycle: TRAMONTO 48 %, CREPUSCOLO 60 %, NOTTE 66 %, ALBA 82 %. ALBA ends at 100 %, where the next GIORNO begins.
+Default phase boundaries, as % of the cycle: TRAMONTO 52.17 %, CREPUSCOLO 65.22 %, NOTTE 71.74 %, ALBA 89.13 %. ALBA ends at 100 %, where the next GIORNO begins.
 
-Default cycle lengths: 50, 150 or 250 seconds, chosen by the potentiometer. At 250 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 40 s, ALBA 45 s.
+Default cycle lengths: 46, 138 or 230 seconds, chosen by the potentiometer. At 230 s: GIORNO 120 s, TRAMONTO 30 s, CREPUSCOLO 15 s, NOTTE 40 s, ALBA 25 s.
 
 ## 3. The Rev D board
 
