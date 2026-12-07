@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
     std::ifstream f(argv[1]); std::stringstream ss; ss << f.rdbuf();
     PresepeConfig c; cfgDefault(c); cfgParseBuffer(c, ss.str().c_str());
     std::printf("example file: %u lines, %u errors (first %u)\n", c.righeLette, c.errori, c.primaRigaErrata);
-    CHECK(c.errori == 0); CHECK(sameScenography(c, d)); CHECK(c.eventiDaFile == 1); CHECK(c.numEventi == 10);
+    CHECK(c.errori == 0); CHECK(sameScenography(c, d)); CHECK(c.eventiDaFile == 1); CHECK(c.numEventi == 16);
     // bit = phase: CIELO in GIORNO, TRAMONTO, ALBA; tramonto strip in TRAMONTO; alba strip in ALBA
     CHECK(c.tappeDaFile[CFG_S_CIELO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO) | (1 << CFG_CREPUSCOLO) | (1 << CFG_NOTTE) | (1 << CFG_ALBA)));
     CHECK(c.tappeDaFile[CFG_S_TRAMONTO] == ((1 << CFG_GIORNO) | (1 << CFG_TRAMONTO)) && c.tappeDaFile[CFG_S_ALBA] == ((1 << CFG_GIORNO) | (1 << CFG_ALBA)));
@@ -141,7 +141,7 @@ int main(int argc, char **argv) {
     std::printf("error case: %u errors, first line %u\n", c.errori, c.primaRigaErrata);
     CHECK(c.errori == 14); CHECK(c.primaRigaErrata == 1);
     CHECK(c.durataMs[0] == d.durataMs[0] && c.durataMs[1] == d.durataMs[1] && c.durataMs[2] == 400000UL);
-    CHECK(c.numEventi == 10 && c.eventiDaFile == 0);   // no valid event -> default table kept
+    CHECK(c.numEventi == 16 && c.eventiDaFile == 0);   // no valid event -> default table kept
     CHECK(c.nome[0][0] == 0);
   }
 
