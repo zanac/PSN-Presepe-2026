@@ -142,7 +142,7 @@ int main(int argc, char **argv) {
     CHECK(c.errori == 14); CHECK(c.primaRigaErrata == 1);
     CHECK(c.durataMs[0] == d.durataMs[0] && c.durataMs[1] == d.durataMs[1] && c.durataMs[2] == 400000UL);
     CHECK(c.numEventi == 22 && c.eventiDaFile == 0);   // no valid event -> default table kept
-    CHECK(c.nome[0][0] == 0);
+    CHECK(std::strcmp(c.nome[0], d.nome[0]) == 0);     // too-long name rejected, default name kept
   }
 
   // 5. non-increasing phases revert all four; inconsistent ranges revert
