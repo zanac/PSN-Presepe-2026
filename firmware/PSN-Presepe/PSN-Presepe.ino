@@ -450,7 +450,7 @@ void cfgDefault(PresepeConfig &c) {
   // [STELLE_01] [STELLE_02] - stessi valori predefiniti per le due catene.
   for (uint8_t k = 0; k < CFG_NUM_CATENE; k++) {
     CfgStelle &s = c.stelle[k];
-    s.numero = 50; s.attive = 20; s.lumMin = 22; s.lumMax = 75; s.livelloNotte = 235;
+    s.numero = 50; s.attive = 35; s.lumMin = 22; s.lumMax = 75; s.livelloNotte = 235;
     s.scintillioMinMs = 6400; s.scintillioMaxMs = 12200; s.colore = rgb(100, 72, 38);
   }
   // [SISTEMA]
@@ -3558,7 +3558,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; valori: per esempio due zone del cielo.\n"
   "; Le stelle compaiono nel CREPUSCOLO, sono piene di NOTTE e svaniscono nell'ALBA.\n"
   "numero  = 50          ; pixel WS2811 della catena STELLE_01 (massimo 100, 0 = non usata)\n"
-  "attive  = 20          ; quante stelle si accendono ogni notte, scelte a caso\n"
+  "attive  = 35          ; quante stelle si accendono ogni notte, scelte a caso\n"
   "lum_min = 22          ; luminosita' minima e massima di ogni stella (0..255, tienile tenui)\n"
   "lum_max = 75\n"
   "livello_notte = 235   ; luminosita' complessiva delle stelle a notte piena (0..255)\n"
@@ -3575,7 +3575,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; valori: per esempio due zone del cielo.\n"
   "; Le stelle compaiono nel CREPUSCOLO, sono piene di NOTTE e svaniscono nell'ALBA.\n"
   "numero  = 50          ; pixel WS2811 della catena STELLE_02 (massimo 100, 0 = non usata)\n"
-  "attive  = 20          ; quante stelle si accendono ogni notte, scelte a caso\n"
+  "attive  = 35          ; quante stelle si accendono ogni notte, scelte a caso\n"
   "lum_min = 22          ; luminosita' minima e massima di ogni stella (0..255, tienile tenui)\n"
   "lum_max = 75\n"
   "livello_notte = 235   ; luminosita' complessiva delle stelle a notte piena (0..255)\n"
