@@ -435,6 +435,7 @@ void cfgDefault(PresepeConfig &c) {
     { CFG_NOTTE,    9, 0, 15 }, { CFG_NOTTE,    3, 0, 20 }, { CFG_NOTTE,    8, 0, 20 }, { CFG_NOTTE,   10, 0, 20 },
     { CFG_NOTTE,   11, 0, 25 }, { CFG_NOTTE,    7, 0, 95 },
     { CFG_ALBA,     2, 0,  5 }, { CFG_ALBA,     5, 0, 10 }, { CFG_ALBA,     6, 0, 10 } };
+  strcpy(c.nome[0], "Mercato 1"); strcpy(c.nome[1], "Mercato 2"); strcpy(c.nome[2], "Castello"); strcpy(c.nome[3], "Case liv 3");
   strcpy(c.nome[5], "Locanda"); strcpy(c.nome[6], "FuocoLocanda"); strcpy(c.nome[7], "Fuoco grotta");
   strcpy(c.nome[9], "Casa mulino"); strcpy(c.nome[10], "Casa liv 21"); strcpy(c.nome[11], "Casa liv 22");
   c.numEventi = sizeof(EV) / sizeof(EV[0]);
@@ -3406,7 +3407,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "logica = alta\n"
   "; Nomi facoltativi (massimo 12 caratteri), mostrati sul display in TEST e sul seriale.\n"
   "; Definisci i nomi PRIMA degli eventi che li usano.\n"
-  ";nome1  = Mulino\n"
+  "nome1  = Mercato 1    ; Grp_01_01\n"
+  "nome2  = Mercato 2    ; Grp_01_02\n"
+  "nome3  = Castello     ; Grp_01_03\n"
+  "nome4  = Case liv 3   ; Grp_01_04 (case livello 3)\n"
   "nome6  = Locanda      ; Grp_02_02\n"
   "nome7  = FuocoLocanda ; Grp_02_03\n"
   "nome8  = Fuoco grotta ; Grp_02_04\n"
@@ -3478,8 +3482,8 @@ const char INI_PREDEFINITO[] PROGMEM =
   "alba     =  15,    246, 220, 208     ; quasi bianca, come il cielo...\n"
   "alba     =  85,    246, 220, 208     ; ...fino all'85 %\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine giorno\n"
-  "rele     = Grp_01_02, ON,  75         ; Grp_01_02 acceso al 75 % del giorno\n"
-  "rele     = Grp_01_01, ON,  80         ; Grp_01_01 acceso all'80 % del giorno\n"
+  "rele     = Grp_01_02, ON,  75         ; mercato 2 acceso al 75 % del giorno\n"
+  "rele     = Grp_01_01, ON,  80         ; mercato 1 acceso all'80 % del giorno\n"
   "rele     = Grp_02_04, ON,  95         ; fuoco grotta acceso al 95 % del giorno\n"
   "\n"
   "[TRAMONTO]\n"
@@ -3494,12 +3498,12 @@ const char INI_PREDEFINITO[] PROGMEM =
   "tramonto = 100,      0,   0,   0     ; spenta a fine tramonto\n"
   "rele     = Grp_02_02, ON,   5         ; locanda accesa al 5 % del tramonto\n"
   "rele     = Grp_03_02, ON,  20         ; casa mulino accesa al 20 % del tramonto\n"
-  "rele     = Grp_01_03, ON,  30         ; Grp_01_03 acceso al 30 % del tramonto\n"
+  "rele     = Grp_01_03, ON,  30         ; castello acceso al 30 % del tramonto\n"
   "rele     = Grp_03_03, ON,  30         ; casa livello 21 accesa al 30 % del tramonto\n"
-  "rele     = Grp_01_04, ON,  35         ; Grp_01_04 acceso al 35 % del tramonto\n"
+  "rele     = Grp_01_04, ON,  35         ; case livello 3 accese al 35 % del tramonto\n"
   "rele     = Grp_03_01, ON,  50         ; Grp_03_01 acceso a meta' tramonto\n"
   "rele     = Grp_03_04, ON,  50         ; casa livello 22 accesa a meta' tramonto\n"
-  "rele     = Grp_01_01, OFF, 70         ; Grp_01_01 e Grp_01_02 spenti al 70 % del tramonto\n"
+  "rele     = Grp_01_01, OFF, 70         ; mercato 1 e mercato 2 spenti al 70 % del tramonto\n"
   "rele     = Grp_01_02, OFF, 70\n"
   "rele     = Grp_02_03, ON,  90         ; fuoco locanda acceso al 90 % del tramonto\n"
   "\n"
@@ -3514,7 +3518,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =   0,      9,   7, 255     ; blu notte...\n"
   "cielo    = 100,      9,   7, 255     ; ...per tutta la notte\n"
   "rele     = Grp_03_02, OFF, 15         ; casa mulino spenta al 15 % della notte\n"
-  "rele     = Grp_01_04, OFF, 20         ; Grp_01_04, Grp_03_01 e casa livello 21 spenti al 20 % della notte\n"
+  "rele     = Grp_01_04, OFF, 20         ; case livello 3, Grp_03_01 e casa livello 21 spenti al 20 % della notte\n"
   "rele     = Grp_03_01, OFF, 20\n"
   "rele     = Grp_03_03, OFF, 20\n"
   "rele     = Grp_03_04, OFF, 25         ; casa livello 22 spenta al 25 % della notte\n"
@@ -3530,7 +3534,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =   0,      9,   7, 255     ; cielo ancora blu notte...\n"
   "cielo    =  38,      9,   7, 255     ; ...fino al picco rosso (38 %)...\n"
   "cielo    = 100,    210,  82,  18     ; ...poi schiarisce mentre l'alba sbiadisce, fino al caldo del GIORNO\n"
-  "rele     = Grp_01_03, OFF,  5         ; Grp_01_03 spento al 5 % dell'alba\n"
+  "rele     = Grp_01_03, OFF,  5         ; castello spento al 5 % dell'alba\n"
   "rele     = Grp_02_02, OFF, 10         ; locanda e fuoco locanda spenti al 10 % dell'alba\n"
   "rele     = Grp_02_03, OFF, 10\n"
   "\n"
