@@ -210,7 +210,7 @@ int main() {
     CHECK(v[3] == "@APWD presepe2026" && v[4] == "@HOST presepe");
     CHECK(v[5] == "@MODE 1" && v[6] == "@APSSID Presepe" && v[7] == "@APPWD presepe2026");
     CHECK(v[8] == "@APOPT 6 0 4 0 60" && v[9] == "@APIP 192.168.4.1");
-    CHECK(v[10] == "@NREL 1 Mulino" && v[11] == "@NREL 2 " && v[25] == "@NREL 16 " && v[26] == "@GO");
+    CHECK(v[10] == "@NREL 1 Mulino" && v[11] == "@NREL 2 Mercato 2" && v[25] == "@NREL 16 " && v[26] == "@GO");
   }
   // HELLO (ESP rebooted) -> configuration again; ESP boot noise and bad sums are ignored
   CHECK(cmd("@HELLO").size() == 27);
