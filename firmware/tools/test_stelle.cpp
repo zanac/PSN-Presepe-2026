@@ -208,6 +208,12 @@ int main() {
     CHECK(cfg.errori == 6 && cfg.stelle[1].numero == 100 && !cfg.stelle[1].luci && cfg.area2[0] == 0);
   }
 
+  // ---------------------------------------------------------------- correzione dell'orologio
+  CHECK(overflowPersi(0, 0) == 0 && overflowPersi(255, 3) == 0);     // nothing or one overflow: none lost
+  CHECK(overflowPersi(0, 6000) == 4);        // 200 px from tick 0: 1500 ticks = 5 overflows, 4 lost
+  CHECK(overflowPersi(200, 6000) == 5);      // from tick 200: 1700 ticks = 6 overflows, 5 lost
+  CHECK(overflowPersi(0, 1500) == 0 && overflowPersi(200, 1500) == 1);   // 50 px: 0 or 1 lost
+
   std::printf("star engine test: %d checks, %d failures\n", checks, fails);
   return fails ? 1 : 0;
 }

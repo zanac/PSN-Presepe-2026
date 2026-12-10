@@ -1776,6 +1776,40 @@ void mostraStelle(uint8_t k, float livello) {
 // Al massimo una catena per chiamata (a turno): fra le due trasmissioni (~3 ms
 // l'una con 100 pixel) gli interrupt tornano attivi e lnkQuiet() viene ricontrollato,
 // cosi' una riga dell'ESP annunciata nel frattempo ferma anche la seconda.
+// Correzione dell'orologio. show() della NeoPixel tiene gli interrupt spenti per tutta la
+// trasmissione (30 us per pixel: 200 pixel = 6 ms); il timer0 intanto va avanti, ma di tutti
+// gli overflow (uno ogni 1024 us) dopo se ne conta uno solo e millis()/micros() restano
+// indietro. Sapendo da dove partiva il timer0 (t0, 0..255, un tick = 4 us) e quanto dura
+// l'invio, questi sono gli overflow persi.
+uint16_t overflowPersi(uint8_t t0, uint32_t durataUs) {
+  uint32_t n = ((uint32_t)t0 + durataUs / 4UL) / 256UL;   // overflow avvenuti durante l'invio
+  return n > 1 ? (uint16_t)(n - 1) : 0;                   // uno lo conta l'interrupt in sospeso
+}
+#ifdef __AVR__
+extern volatile unsigned long timer0_millis, timer0_overflow_count;   // wiring.c del core AVR
+#endif
+// Invia una catena e rimette a posto millis()/micros().
+void inviaCatena(uint8_t k) {
+  Adafruit_NeoPixel &np = *catena[k];
+#ifdef __AVR__
+  while (!np.canShow()) {}                    // show() aspetterebbe qui, a interrupt accesi
+  uint8_t t0 = TCNT0;
+  np.show();
+  uint16_t persi = overflowPersi(t0, (uint32_t)np.numPixels() * 30UL);
+  if (persi) {
+    static uint16_t restoUs = 0;              // frazioni di ms da un invio all'altro
+    uint32_t us = (uint32_t)persi * 1024UL + restoUs;
+    uint8_t sreg = SREG; cli();
+    timer0_overflow_count += persi;
+    timer0_millis += us / 1000UL;
+    SREG = sreg;
+    restoUs = (uint16_t)(us % 1000UL);
+  }
+#else
+  np.show();
+#endif
+}
+
 void stelleFlush() {
   static uint8_t turno = 0;
   for (uint8_t n = 0; n < CFG_NUM_CATENE; n++) {
@@ -1783,9 +1817,10 @@ void stelleFlush() {
     StatoStelle &st = statoStelle[k];
     unsigned long adessoUs = micros();
     // 200 pixel in modo luci sono 6 ms a interrupt spenti: al massimo 25 invii al secondo
+    // (il tempo perso lo rimette a posto inviaCatena)
     unsigned long minimo = (k && cfg.stelle[1].luci) ? 40000UL : 20000UL;
     if (st.inSospeso && (unsigned long)(adessoUs - st.ultimoShowUs) >= minimo && !lnkQuiet()) {
-      catena[k]->show();
+      inviaCatena(k);
       st.ultimoShowUs = adessoUs;
       st.inSospeso = false;
       turno = (uint8_t)(k + 1);
