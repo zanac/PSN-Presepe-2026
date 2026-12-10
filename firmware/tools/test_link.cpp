@@ -93,6 +93,7 @@ struct Adafruit_NeoPixel {
   static uint32_t Color(uint8_t r, uint8_t g, uint8_t b) { return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b; }
 } stelle01, stelle02;
 Adafruit_NeoPixel *const catena[2] = { &stelle01, &stelle02 };
+struct StatoStelle { uint16_t impronta; } statoStelle[2];   // only the field the link block touches
 
 // ------------------------------------------------------------------ rest of the sketch
 enum Fase { GIORNO, TRAMONTO, CREPUSCOLO, NOTTE, ALBA };

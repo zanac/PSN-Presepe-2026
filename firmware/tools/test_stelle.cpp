@@ -22,9 +22,9 @@ long random(long a, long b) { return b > a ? a + std::rand() % (b - a) : a; }
 template <class T> T constrain(T v, T a, T b) { return v < a ? a : v > b ? b : v; }
 bool lnkQuiet() { return false; }
 struct Adafruit_NeoPixel {
-  uint32_t px[100] = {};
+  uint32_t px[200] = {};
   void clear() { std::memset(px, 0, sizeof px); }
-  void setPixelColor(uint16_t i, uint32_t c) { if (i < 100) px[i] = c; }
+  void setPixelColor(uint16_t i, uint32_t c) { if (i < 200) px[i] = c; }
   void show() {}
   static uint32_t Color(uint8_t r, uint8_t g, uint8_t b) { return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b; }
 } stelle01, stelle02;
@@ -148,6 +148,65 @@ int main() {
   cfgDefault(cfg);
   generaTuttiICieli();
   CHECK(statoStelle[0].liberi == 50 && statoStelle[1].liberi == 50);
+
+  // ---------------------------------------------------------------- STELLE_02 in modo luci
+  {
+    cfgDefault(cfg);
+    cfgParseBuffer(cfg,
+      "[STELLE_02]\nmodo = luci\nnumero = 200\nsfumatura = 1000\n"
+      "[LUCE]\nnome = Casa pastore\npixel = 1-3, 150\ncolore = 200,100,50\n"
+      "[LUCE]\nnome = Fuoco\npixel = 10\ncolore = 255,80,0\neffetto = fuoco\n"
+      "[LUCE]\nnome = Sfuma\npixel = 20\ncolore = 0,0,200\neffetto = sfuma\nluminosita = 255\n"
+      "[TRAMONTO]\nluce = casa PASTORE, ON, 20\nluce = Casa pastore, ON, 60, 0,255,0\n"
+      "luce = Fuoco, ON, 10\nluce = Sfuma, ON, 50\n"
+      "[NOTTE]\nluce = Casa pastore, OFF, 50\nluce = Sfuma, OFF, 50\n");
+    CHECK(cfg.errori == 0 && cfg.stelle[1].luci && cfg.stelle[1].numero == 200);
+    CHECK(cfg.numLuci == 3 && cfg.numEventiLuci == 6 && cfg.numColoriLuci == 1 && cfg.sfumaturaMs == 1000);
+    CHECK(cfg.area2[0] == 1 && cfg.area2[2] == 1 && cfg.area2[3] == 0 && cfg.area2[149] == 1 && cfg.area2[9] == 2 && cfg.area2[19] == 3);
+    generaTuttiICieli();                                   // STELLE_02 has no random stars: the map stays
+    CHECK(cfg.area2[149] == 1 && statoStelle[1].liberi == 0);
+    luciDurataMs = 60000UL;
+    posStelle = pos(CFG_GIORNO, 50); mostraStelle(1, 0.0f);
+    CHECK(accese(stelle02, 200) == 0);                     // nothing before the first event
+    posStelle = pos(CFG_TRAMONTO, 30); mostraStelle(1, 0.0f);
+    CHECK(stelle02.px[0] == Adafruit_NeoPixel::Color(200, 100, 50) && stelle02.px[149] == stelle02.px[0] && stelle02.px[3] == 0);
+    posStelle = pos(CFG_TRAMONTO, 70); mostraStelle(1, 0.0f);
+    CHECK(stelle02.px[1] == Adafruit_NeoPixel::Color(0, 255, 0));   // the later ON changed the colour
+    posStelle = pos(CFG_NOTTE, 60); mostraStelle(1, 0.0f);
+    CHECK(stelle02.px[0] == 0 && stelle02.px[149] == 0);
+    // fire: 55..100 % of 255 and moving
+    int mn = 999, mx = -1;
+    posStelle = pos(CFG_TRAMONTO, 30);
+    for (orologio = 0; orologio < 3000; orologio += 20) { mostraStelle(1, 0.0f); int r = rosso(stelle02.px[9]); if (r < mn) mn = r; if (r > mx) mx = r; }
+    CHECK(mn >= 140 && mx <= 255 && mx - mn > 60);
+    // fade: 1000 ms at 60 s per cycle = 1.667 % of the cycle; half way -> about half the blue
+    float p0 = pos(CFG_TRAMONTO, 50);
+    posStelle = p0 + 0.8333f; mostraStelle(1, 0.0f);
+    int bl = (int)(stelle02.px[19] & 255);
+    CHECK(bl > 90 && bl < 110);
+    posStelle = p0 + 2.0f; mostraStelle(1, 0.0f);
+    CHECK((stelle02.px[19] & 255) == 200);
+    float p1 = pos(CFG_NOTTE, 50);                          // and fading out after OFF
+    posStelle = p1 + 0.8333f; mostraStelle(1, 0.0f);
+    bl = (int)(stelle02.px[19] & 255);
+    CHECK(bl > 90 && bl < 110);
+    // outside the cycle: every light at "livello" with its colour
+    posStelle = -1.0f; mostraStelle(1, 0.5f);
+    CHECK(stelle02.px[0] == Adafruit_NeoPixel::Color(100, 50, 25) && stelle02.px[3] == 0);
+    // only sent when something changes
+    posStelle = pos(CFG_TRAMONTO, 70); mostraStelle(1, 0.0f);
+    statoStelle[1].inSospeso = false; mostraStelle(1, 0.0f);
+    CHECK(!statoStelle[1].inSospeso);
+    posStelle = -1.0f;
+    // errors: unknown light, colour on OFF, pixel in two lights, too many pixels without "luci"
+    cfgDefault(cfg);
+    cfgParseBuffer(cfg,
+      "[STELLE_02]\nnumero = 150\n"
+      "[LUCE]\nnome = A\npixel = 1-5\n"
+      "[LUCE]\nnome = A\npixel = 5\n"
+      "[TRAMONTO]\nluce = B, ON, 10\nluce = A, OFF, 10, 1,2,3\nluce = A, ON, 10, 1,2\n");
+    CHECK(cfg.errori == 6 && cfg.stelle[1].numero == 100 && !cfg.stelle[1].luci && cfg.area2[0] == 0);
+  }
 
   std::printf("star engine test: %d checks, %d failures\n", checks, fails);
   return fails ? 1 : 0;

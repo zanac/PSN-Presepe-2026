@@ -290,6 +290,7 @@ const DEFAULT_INI = __INI__;
 const FASI = ["GIORNO", "TRAMONTO", "CREPUSCOLO", "NOTTE", "ALBA"];
 const STRISCE = ["cielo", "tramonto", "alba"];
 const MAX_TAPPE = 20, MAX_EVENTI = 64, MAX_COSTELLAZIONI = 8;
+const MAX_PIXEL_LUCI = 200, MAX_LUCI = 48, MAX_EVENTI_LUCI = 96, MAX_COLORI_LUCI = 32, EFFETTI_LUCE = ["fisso", "sfuma", "fuoco"];
 
 // ---------------------------------------------------------------- default (identici al firmware)
 function defaults() {
@@ -316,6 +317,8 @@ function defaults() {
     stelle: [0, 1].map(() => ({ numero: 50, attive: 35, lum_min: 22, lum_max: 75, livello_notte: 235, scintillio_min: 6400, scintillio_max: 12200, colore: [100, 72, 38] })),
     costellazioni: [],                                      // una per sezione [COSTELLAZIONE] (costDefault)
     costStella: [0, 1].map(() => new Array(100).fill(0)),  // 0 = stella libera, n = costellazione n
+    // STELLE_02 in modo luci: [LUCE] (programmi), eventi "luce =", luce di ogni pixel (0 = nessuna)
+    luciModo: false, sfumatura: 1500, luci: [], eventiLuci: [], coloriLuci: 0, luceDi: new Array(MAX_PIXEL_LUCI).fill(0),
   };
 }
 
@@ -366,12 +369,16 @@ function parse(text) {
     if (s[0] === "[") {
       const m = /^\[([^\]]*)\]$/.exec(s); if (!m) { sez = ""; return err(n, s, "sezione scritta male"); }
       const name = m[1].trim();
-      const known = ["CICLO","FASI","RELE","COLORI","STELLE_01","STELLE_02","COSTELLAZIONE","SISTEMA","WIFI","ACCESS_POINT","AUTENTICAZIONE", ...FASI];
+      const known = ["CICLO","FASI","RELE","COLORI","STELLE_01","STELLE_02","COSTELLAZIONE","LUCE","SISTEMA","WIFI","ACCESS_POINT","AUTENTICAZIONE", ...FASI];
       if (name.length > 15 || !known.some(k => ci(k, name))) { sez = ""; return err(n, s, "sezione sconosciuta"); }
       sez = name.toUpperCase();
       if (sez === "COSTELLAZIONE") {                 // ogni [COSTELLAZIONE] e' una costellazione nuova
         if (c.costellazioni.length < MAX_COSTELLAZIONI) c.costellazioni.push(costDefault());
         else { sez = ""; return err(n, s, `al massimo ${MAX_COSTELLAZIONI} costellazioni`); }
+      }
+      if (sez === "LUCE") {                          // ogni [LUCE] e' un programma nuovo (luceDefault)
+        if (c.luci.length < MAX_LUCI) c.luci.push({ nome: "", col: [255, 180, 80], lum: 255, effetto: 0 });
+        else { sez = ""; return err(n, s, `al massimo ${MAX_LUCI} luci`); }
       }
       return;
     }
@@ -397,10 +404,28 @@ function parse(text) {
       else if (kl === "gamma") { const b = bool(v); if (b !== null) { c.gamma = b; ok = true; } }
       else if (kl === "pwm_invertito") ok = bool(v) !== null;
     } else if (sez === "STELLE_01" || sez === "STELLE_02") {   // due catene identiche
-      const S = c.stelle[sez === "STELLE_01" ? 0 : 1];
-      const lim = { numero: [0,100], attive: [0,100], lum_min: [0,255], lum_max: [0,255], livello_notte: [0,255], scintillio_min: [500,60000], scintillio_max: [500,60000] }[kl];
+      const kc = sez === "STELLE_01" ? 0 : 1, S = c.stelle[kc];
+      const lim = { numero: [0, kc ? MAX_PIXEL_LUCI : 100], attive: [0,100], lum_min: [0,255], lum_max: [0,255], livello_notte: [0,255], scintillio_min: [500,60000], scintillio_max: [500,60000] }[kl];
       if (lim) { const x = intIn(v, lim[0], lim[1]); if (x !== null) { ok = true; S[kl] = x; } }
       else if (kl === "colore") { const x = rgb(v, 100); if (x) { S.colore = x; ok = true; } }
+      else if (kc && kl === "modo") { if (ci(v, "stelle") || ci(v, "luci")) { c.luciModo = ci(v, "luci"); ok = true; } }
+      else if (kc && kl === "sfumatura") { const x = intIn(v, 0, 60000); if (x !== null) { c.sfumatura = x; ok = true; } }
+    } else if (sez === "LUCE") {
+      const nq = c.luci.length, x = c.luci[nq - 1];
+      if (kl === "nome") { if (v && !v.includes(",") && !x.nome && !c.luci.some(y => y.nome && ci(y.nome, v))) { x.nome = v; ok = true; } }
+      else if (kl === "colore") { const y = rgb(v); if (y) { x.col = y; ok = true; } }
+      else if (kl === "luminosita") { const l = intIn(v, 0, 255); if (l !== null) { x.lum = l; ok = true; } }
+      else if (kl === "effetto") { const e = EFFETTI_LUCE.findIndex(z => ci(z, v)); if (e >= 0) { x.effetto = e; ok = true; } }
+      else if (kl === "pixel") {
+        const px = []; let buona = true;                 // tutta la riga o niente, come il firmware
+        for (const t of v.split(",")) {
+          const m = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(t);
+          const a = m ? +m[1] : 0, b = m && m[2] !== undefined ? +m[2] : a;
+          if (!m || a < 1 || b < a || b > MAX_PIXEL_LUCI) { buona = false; break; }
+          for (let i = a; i <= b; i++) px.push(i - 1);
+        }
+        if (buona && px.length && px.every(i => !c.luceDi[i] || c.luceDi[i] === nq)) { px.forEach(i => { c.luceDi[i] = nq; }); ok = true; }
+      }
     } else if (sez === "COSTELLAZIONE") {
       const nq = c.costellazioni.length, x = c.costellazioni[nq - 1];
       if (kl === "nome") { x.nome = v; ok = true; }
@@ -475,6 +500,17 @@ function parse(text) {
             if (c.eventi.length < MAX_EVENTI) { c.eventi.push({ fase, rele: r, acceso: st, pct: p }); ok = true; }
           }
         }
+      } else if (kl === "luce") {                       // luce = NOME, ON|OFF, % [, R, G, B]
+        const f = fields(v), q = c.luci.findIndex(y => y.nome && ci(y.nome, f[0] || "")), st = bool(f[1] || ""), pc = intIn(f[2] || "", 0, 100);
+        if ((f.length === 3 || f.length === 6) && q >= 0 && st !== null && pc !== null) {
+          let col = null, cOk = true;
+          if (f.length === 6) { col = f.slice(3).map(z => intIn(z, 0, 255)); cOk = st === 1 && !col.includes(null); }
+          const nuovo = col && !c.eventiLuci.some(e => e.col && e.col.join() === col.join());
+          if (cOk && (!nuovo || c.coloriLuci < MAX_COLORI_LUCI) && c.eventiLuci.length < MAX_EVENTI_LUCI) {
+            if (nuovo) c.coloriLuci++;
+            c.eventiLuci.push({ fase, luce: q, acceso: st, pct: pc, col }); ok = true;
+          }
+        }
       }
     }
     if (!ok) err(n, s, "chiave sconosciuta o valore non valido");
@@ -483,6 +519,14 @@ function parse(text) {
   const f = c.fasi;
   if (!(f[0] < f[1] && f[1] < f[2] && f[2] < f[3])) { c.fasi = [40, 50, 55, 85]; errors.push({ n: 0, line: "[FASI]", msg: "le fasi non sono crescenti: uso i valori predefiniti" }); }
   if (chk.pot_max - chk.pot_min < 30) errors.push({ n: 0, line: "[CICLO]", msg: "pot_max - pot_min minore di 30: uso 0 e 1023" });
+  if (c.luciModo) {                                  // come cfgValida del firmware
+    c.stelle[1].attive = 0;
+    if (c.costStella[1].some(n => n)) { c.costStella[1].fill(0); errors.push({ n: 0, line: "[COSTELLAZIONE]", msg: "STELLE_02 è in modo luci: stelle di STELLE_02 tolte dalle costellazioni" }); }
+    for (let i = c.stelle[1].numero; i < MAX_PIXEL_LUCI; i++) c.luceDi[i] = 0;
+  } else {
+    if (c.stelle[1].numero > 100) { c.stelle[1].numero = 100; errors.push({ n: 0, line: "[STELLE_02]", msg: "più di 100 pixel solo con modo = luci: uso 100" }); }
+    c.luceDi.fill(0);
+  }
   c.stelle.forEach((S, k) => {
     const sez = `[STELLE_0${k + 1}]`;
     if (S.lum_min > S.lum_max) { S.lum_min = 22; S.lum_max = 75; errors.push({ n: 0, line: sez, msg: "lum_min maggiore di lum_max: uso i valori predefiniti" }); }
@@ -585,7 +629,48 @@ function generaCielo(c, k) {
   for (let i = ordine.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ordine[i], ordine[j]] = [ordine[j], ordine[i]]; }
   cieli[k] = { ordine, lum };
 }
+// STELLE_02 in modo luci, come mostraLuci() del firmware: ogni [LUCE] segue il suo ultimo evento
+// gia' raggiunto nel ciclo (a GIORNO 0 % spente); sfuma passa al colore nuovo in "sfumatura" ms
+// (durataS = secondi del ciclo); fuoco tremola. Ritorna per ogni pixel { rgb: [r, g, b] 0..255 }.
+function fattoreFuoco(i, ms) {
+  const t = Math.floor(ms), p1 = 230 + (i * 37) % 170, p2 = 410 + (i * 53) % 290;
+  let t1 = Math.floor(((t + i * 71) % p1) * 200 / p1), t2 = Math.floor(((t + i * 29) % p2) * 200 / p2);
+  if (t1 > 100) t1 = 200 - t1; if (t2 > 100) t2 = 200 - t2;
+  return 55 + Math.floor(45 * (6 * t1 + 4 * t2) / 1000);
+}
+function pixelLuci(c, q, ms, durataS) {
+  const pos = e => posizione(c, e.fase, e.pct);
+  const col = c.luci.map((x, l) => {
+    const ev = c.eventiLuci.filter(e => e.luce === l && pos(e) <= q);
+    let cur = null, prv = null;
+    ev.forEach(e => { if (!cur || pos(e) >= pos(cur)) { prv = cur; cur = e; } else if (!prv || pos(e) >= pos(prv)) prv = e; });
+    const acc = e => e.col || x.col;
+    let a = [0, 0, 0], fuoco = false;
+    if (cur) {
+      if (cur.acceso) a = acc(cur).slice();
+      if (x.effetto === 1 && c.sfumatura) {
+        const tr = (q - pos(cur)) * durataS * 1000 / 100;
+        if (tr < c.sfumatura) {
+          const da = prv && prv.acceso ? acc(prv) : [0, 0, 0];
+          const u = morbida(tr / c.sfumatura);
+          a = a.map((v, j) => Math.trunc(da[j] + (v - da[j]) * u));
+        }
+      }
+      fuoco = x.effetto === 2 && cur.acceso;
+    }
+    return { rgb: a.map(v => Math.floor(v * x.lum / 255)), fuoco };
+  });
+  const out = [];
+  for (let i = 0; i < c.stelle[1].numero; i++) {
+    const l = c.luceDi[i];
+    if (!l || l > col.length) { out.push({ rgb: [0, 0, 0] }); continue; }
+    const y = col[l - 1], f = y.fuoco ? fattoreFuoco(i, ms) : 100;
+    out.push({ rgb: y.rgb.map(v => Math.floor(v * f / 100)), luce: l });
+  }
+  return out;
+}
 function pixelStelle(c, k, q, ms) {
+  if (k && c.luciModo) return pixelLuci(c, q, ms, typeof durata === "number" ? durata : 60);
   const S = c.stelle[k], out = [];
   if (!cieli[k] || cieli[k].lum.length !== S.numero) generaCielo(c, k);
   const { ordine, lum } = cieli[k];
@@ -616,14 +701,18 @@ function disegnaCielo(k) {
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const S = cfg.stelle[k], px = pixelStelle(cfg, k, p, performance.now());
-  $("cieloT" + k).textContent = S.numero ? `STELLE_0${k + 1} · ${S.numero} pixel, 10 per riga · cerchiate: costellazioni` : `STELLE_0${k + 1} · non usata`;
-  const col = 10, righe = Math.max(1, Math.ceil(S.numero / col)), dx = w / col, dy = h / righe;
+  const luci = k && cfg.luciModo;
+  $("cieloT" + k).textContent = !S.numero ? `STELLE_0${k + 1} · non usata` : luci ? `STELLE_02 · modo luci · ${S.numero} pixel, ${S.numero > 100 ? 20 : 10} per riga · ${cfg.luci.length} luci`
+    : `STELLE_0${k + 1} · ${S.numero} pixel, 10 per riga · cerchiate: costellazioni`;
+  const col = luci && S.numero > 100 ? 20 : 10, righe = Math.max(1, Math.ceil(S.numero / col)), dx = w / col, dy = h / righe;
   px.forEach((s, i) => {
     const x = (i % col + 0.5) * dx, y = (Math.floor(i / col) + 0.5) * dy;
     // sullo schermo un po' piu' chiare dei LED (0..255 -> luminosita' percepita)
-    const f = Math.pow(s.v / 255, 1 / 2.2), rgb = s.col.map(t => Math.round(255 * f * t / 100));
-    g.beginPath(); g.arc(x, y, Math.min(dx, dy) * (s.cost ? 0.3 : 0.22), 0, 7);
-    g.fillStyle = s.v ? `rgb(${rgb})` : "#1b2130"; g.fill();
+    let acceso, rgb;
+    if (s.rgb) { acceso = s.rgb.some(v => v); rgb = s.rgb.map(v => Math.round(255 * Math.pow(v / 255, 1 / 2.2))); }
+    else { const f = Math.pow(s.v / 255, 1 / 2.2); acceso = s.v > 0; rgb = s.col.map(t => Math.round(255 * f * t / 100)); }
+    g.beginPath(); g.arc(x, y, Math.min(dx, dy) * (s.cost || s.luce ? 0.3 : 0.22), 0, 7);
+    g.fillStyle = acceso ? `rgb(${rgb})` : "#1b2130"; g.fill();
     if (s.cost) { g.lineWidth = 1; g.strokeStyle = "rgba(170,190,255,.35)"; g.stroke(); }
   });
 }
@@ -1589,7 +1678,7 @@ function disegnaCost() {
   // il cielo: un pulsante per stella, 10 per riga
   const cc = $("cCielo"); cc.innerHTML = "";
   for (let k = 0; k < 2; k++) {
-    const m = cfg.stelle[k].numero; if (!m) continue;
+    const m = cfg.stelle[k].numero; if (!m || (k && cfg.luciModo)) continue;   // in modo luci STELLE_02 non ha stelle
     const box = document.createElement("div"); box.className = "ccatena";
     box.innerHTML = `<h3>STELLE_0${k + 1} · ${m} stelle</h3>`;
     const g = document.createElement("div"); g.className = "cgriglia";

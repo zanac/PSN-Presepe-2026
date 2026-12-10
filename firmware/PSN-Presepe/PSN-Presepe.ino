@@ -160,6 +160,10 @@ enum EventoTasto : uint8_t { TASTO_NULLA = 0, TASTO_BREVE, TASTO_LUNGO };
 #define CFG_NUM_CATENE     2   // catene di stelle: [STELLE_01] e [STELLE_02]
 #define CFG_MAX_COSTELLAZIONI 8 // righe "costellazione" di [COSTELLAZIONI]
 #define CFG_MAX_EVENTI    64   // righe "evento" della schedulazione rele'
+#define CFG_MAX_PIXEL_LUCI 200 // STELLE_02 in modo luci: pixel massimi
+#define CFG_MAX_LUCI      48   // sezioni [LUCE] (programmi: "rele' virtuali" di pixel)
+#define CFG_MAX_EVENTI_LUCI 96 // righe "luce = NOME, ON|OFF, % [, R, G, B]"
+#define CFG_MAX_COLORI_LUCI 32 // colori diversi scritti negli eventi delle luci
 #define CFG_NOME_LEN      13   // 12 caratteri + terminatore (nome rele' su OLED)
 #define CFG_MAX_TAPPE     20   // tappe di colore massime per striscia RGB (CIELO / TRAMONTO / ALBA)
 #define CFG_SSID_LEN      33   // SSID WiFi: max 32 caratteri + terminatore
@@ -209,6 +213,7 @@ enum CfgSdStato : uint8_t {
 // Una catena di stelle ([STELLE_01] o [STELLE_02]): stessi parametri per entrambe.
 struct CfgStelle {
   uint16_t numero;                        // pixel della catena (0 = non usata)
+  uint8_t  luci;                          // solo STELLE_02: 1 = "modo = luci" (pixel comandati come rele')
   uint8_t  attive, lumMin, lumMax, livelloNotte;
   uint16_t scintillioMinMs, scintillioMaxMs;
   CfgRGB   colore;                        // tinta in % per canale (100,72,38 = bianco caldo)
@@ -227,6 +232,25 @@ struct CfgCostellazione {
   uint16_t periodoMs;       // tremolio: durata di un'oscillazione completa
   uint8_t  n0, n;           // stelle in STELLE_01 e in tutto (le conta cfgValida)
 };
+
+// [LUCE]: un programma di luci su STELLE_02 in modo luci. I pixel del programma si accendono
+// e si spengono con gli eventi "luce = NOME, ON|OFF, % [, R, G, B]" delle sezioni di fase.
+enum CfgEffettoLuce : uint8_t { LUCE_FISSO = 0, LUCE_SFUMA, LUCE_FUOCO };
+struct CfgLuce {
+  uint16_t nome;            // impronta del nome (il nome intero resta nel file e nell'editor)
+  CfgRGB   colore;          // colore 0..255 quando un ON non ne indica un altro
+  uint8_t  lum;             // luminosita' 0..255
+  uint8_t  effetto;         // CfgEffettoLuce
+};
+struct CfgEventoLuce {      // 3 byte
+  uint8_t fac;              // bit 0..2 fase, bit 3 acceso, bit 4..7 colore (0 = quello della luce, 1..15)
+  uint8_t luce;             // bit 0..5 luce 0..47, bit 6..7 colore (bit alti: colore = 1..63)
+  uint8_t pct;              // 0..100
+};
+// I 300 byte "area2" di PresepeConfig: in modo luci sono la luce di ogni pixel di STELLE_02
+// (0 = nessuna, 1..48); con le stelle normali li usa il motore delle stelle per lo stato di
+// STELLE_02 (luminosita', ordine, scintillio), che in modo luci non serve.
+#define CFG_AREA2 300
 
 struct PresepeConfig {
   // [CICLO]
@@ -256,6 +280,13 @@ struct PresepeConfig {
   CfgCostellazione cost[CFG_MAX_COSTELLAZIONI];
   // costellazione di ogni stella, 4 bit per stella (0 = libera): cfgCost() / cfgSetCost()
   uint8_t  costStella[CFG_NUM_CATENE][CFG_MAX_STELLE / 2];
+  // [LUCE] e eventi "luce =" (STELLE_02 in modo luci)
+  uint8_t  numLuci, numEventiLuci, numColoriLuci;
+  uint16_t sfumaturaMs;                   // [STELLE_02] sfumatura: durata di ON/OFF con effetto sfuma
+  CfgLuce  luce[CFG_MAX_LUCI];
+  CfgEventoLuce eventiLuci[CFG_MAX_EVENTI_LUCI];
+  CfgRGB   coloriLuci[CFG_MAX_COLORI_LUCI];
+  uint8_t  area2[CFG_AREA2];              // luce di ogni pixel (modo luci) o stato stelle di STELLE_02
   // [SISTEMA]
   uint8_t  buzzer, melodiaAvvio, autotestAvvio, oled;
   uint8_t  fastboot;                      // 1 = avvio rapido: niente schermata SD, autotest e melodia (lo splash di 3 s resta)
@@ -453,6 +484,7 @@ void cfgDefault(PresepeConfig &c) {
     s.numero = 50; s.attive = 35; s.lumMin = 22; s.lumMax = 75; s.livelloNotte = 235;
     s.scintillioMinMs = 6400; s.scintillioMaxMs = 12200; s.colore = rgb(100, 72, 38);
   }
+  c.sfumaturaMs = 1500;   // [STELLE_02] in modo luci: durata dell'effetto sfuma
   // [SISTEMA]
   c.buzzer = 1; c.melodiaAvvio = 1; c.autotestAvvio = 1; c.oled = 1;
   c.fastboot = 1;   // dalla release 038 l'avvio rapido e' il predefinito
@@ -607,9 +639,110 @@ static bool sezColori(PresepeConfig &c, const char *k, char *v) {
   if (ugualeCI(k, "pwm_invertito")) return leggiBool(v, c.pwmInvertito);
   return false;
 }
+// ------------------------------------------------------------------ [LUCE]
+// Impronta a 16 bit del nome di una luce (FNV-1a, maiuscole = minuscole, spazi ai lati esclusi).
+static uint16_t improntaNome(const char *s) {
+  uint16_t h = 0x9DC5;
+  for (; *s; s++) { h ^= (uint8_t)tolower((unsigned char)*s); h = (uint16_t)(h * 0x0193 + 0x7F); }
+  return h ? h : 1;   // 0 = senza nome
+}
+static void luceDefault(CfgLuce &x) {
+  memset(&x, 0, sizeof(x));
+  x.colore = rgb(255, 180, 80);   // luce calda
+  x.lum = 255; x.effetto = LUCE_FISSO;
+}
+static int8_t cercaLuce(const PresepeConfig &c, const char *nome) {
+  uint16_t h = improntaNome(nome);
+  for (uint8_t i = 0; i < c.numLuci; i++) if (c.luce[i].nome == h) return (int8_t)i;
+  return -1;
+}
+// [LUCE] (la sezione e' gia' stata aggiunta da cfgParseLine: questa e' l'ultima)
+//   nome       = Casa pastore            obbligatorio, unico: lo usano gli eventi "luce ="
+//   pixel      = 1-3, 17, 40-42          pixel di STELLE_02 (1..200), ognuno in una luce sola
+//   colore     = 255,180,80              R, G, B 0..255 (predefinito 255,180,80)
+//   luminosita = 255                     0..255
+//   effetto    = fisso | sfuma | fuoco
+// La sezione [LUCE] va scritta PRIMA degli eventi che la usano (come i nomi dei rele').
+static bool sezLuce(PresepeConfig &c, const char *k, char *v) {
+  if (!c.numLuci) return false;
+  uint8_t n = c.numLuci;                          // 1..48
+  CfgLuce &x = c.luce[n - 1];
+  long l;
+  if (ugualeCI(k, "nome")) {
+    if (!*v || strchr(v, ',') || x.nome) return false;
+    if (cercaLuce(c, v) >= 0) return false;       // nome gia' usato (o stessa impronta)
+    x.nome = improntaNome(v); return true;
+  }
+  if (ugualeCI(k, "colore")) return leggiRGB(v, x.colore);
+  if (ugualeCI(k, "luminosita")) { if (!leggiLong(v, l, 0, 255)) return false; x.lum = (uint8_t)l; return true; }
+  if (ugualeCI(k, "effetto")) {
+    if (ugualeCI(v, "fisso")) x.effetto = LUCE_FISSO;
+    else if (ugualeCI(v, "sfuma")) x.effetto = LUCE_SFUMA;
+    else if (ugualeCI(v, "fuoco")) x.effetto = LUCE_FUOCO;
+    else return false;
+    return true;
+  }
+  if (!ugualeCI(k, "pixel")) return false;
+  // due giri sulla stessa lista: il primo controlla, il secondo assegna (tutta o niente)
+  char copia[128];
+  for (uint8_t giro = 0; giro < 2; giro++) {
+    strncpy(copia, v, sizeof(copia) - 1); copia[sizeof(copia) - 1] = 0;
+    char *t = copia; uint16_t quanti = 0;
+    while (t) {
+      char *virg = strchr(t, ',');
+      if (virg) *virg = 0;
+      char *tr = strchr(t, '-'); long da, a;
+      if (tr) { *tr = 0; if (!leggiLong(trim(t), da, 1, CFG_MAX_PIXEL_LUCI) || !leggiLong(trim(tr + 1), a, da, CFG_MAX_PIXEL_LUCI)) return false; }
+      else { if (!leggiLong(trim(t), da, 1, CFG_MAX_PIXEL_LUCI)) return false; a = da; }
+      for (long i = da - 1; i < a; i++) {
+        uint8_t gia = c.area2[i];
+        if (!giro && gia && gia != n) return false;   // gia' in un'altra luce
+        if (giro) c.area2[i] = n;
+        quanti++;
+      }
+      t = virg ? virg + 1 : 0;
+    }
+    if (!quanti) return false;
+  }
+  return true;
+}
+// "luce = NOME, ON|OFF, % [, R, G, B]" nelle sezioni di fase
+static bool eventoLuce(PresepeConfig &c, uint8_t fase, char *v) {
+  char *f[7]; uint8_t nf = campi(v, f, 7);
+  if (nf != 3 && nf != 6) return false;
+  int8_t q = cercaLuce(c, f[0]);
+  uint8_t st; long pct;
+  if (q < 0 || !leggiBool(f[1], st) || !leggiLong(f[2], pct, 0, 100)) return false;
+  uint8_t col = 0;                                // 0 = il colore della luce
+  if (nf == 6) {
+    if (!st) return false;                        // il colore si indica solo con ON
+    long r, g, b;
+    if (!leggiLong(f[3], r, 0, 255) || !leggiLong(f[4], g, 0, 255) || !leggiLong(f[5], b, 0, 255)) return false;
+    uint8_t i = 0;
+    while (i < c.numColoriLuci && !(c.coloriLuci[i].r == r && c.coloriLuci[i].g == g && c.coloriLuci[i].b == b)) i++;
+    if (i == c.numColoriLuci) {
+      if (c.numColoriLuci >= CFG_MAX_COLORI_LUCI) return false;
+      c.coloriLuci[c.numColoriLuci++] = rgb((uint8_t)r, (uint8_t)g, (uint8_t)b);
+    }
+    col = (uint8_t)(i + 1);                       // 1..32
+  }
+  if (c.numEventiLuci >= CFG_MAX_EVENTI_LUCI) return false;
+  CfgEventoLuce &e = c.eventiLuci[c.numEventiLuci++];
+  e.fac = (uint8_t)(fase | (st ? 8 : 0) | ((col & 15) << 4));
+  e.luce = (uint8_t)(q | ((col >> 4) << 6));
+  e.pct = (uint8_t)pct;
+  return true;
+}
+// Campi di un evento luce
+uint8_t cfgEvFase(const CfgEventoLuce &e) { return e.fac & 7; }
+bool cfgEvAcceso(const CfgEventoLuce &e) { return (e.fac & 8) != 0; }
+uint8_t cfgEvLuce(const CfgEventoLuce &e) { return e.luce & 63; }
+uint8_t cfgEvColore(const CfgEventoLuce &e) { return (uint8_t)((e.fac >> 4) | ((e.luce >> 6) << 4)); }   // 0 = della luce
+
 // Sezioni di fase [GIORNO] [TRAMONTO] [CREPUSCOLO] [NOTTE] [ALBA]:
 //   cielo | tramonto | alba = %, R, G, B [, morbida|lineare]     (tappa di colore)
 //   rele = RELE', ON|OFF, %                                      (evento rele')
+//   luce = NOME, ON|OFF, % [, R, G, B]                           (evento di una [LUCE])
 static bool tappaPrima(const CfgTappa &a, const CfgTappa &b) {   // a viene prima di b nel ciclo?
   return a.fase < b.fase || (a.fase == b.fase && a.pct < b.pct);
 }
@@ -654,11 +787,20 @@ static bool sezFase(PresepeConfig &c, uint8_t fase, const char *k, char *v) {
     if (c.numEventi >= CFG_MAX_EVENTI) return false;
     c.eventi[c.numEventi++] = e; return true;
   }
+  if (ugualeCI(k, "luce")) return eventoLuce(c, fase, v);
   return false;
 }
-static bool sezStelle(CfgStelle &s, const char *k, char *v) {   // [STELLE_01] e [STELLE_02]
+static bool sezStelle(PresepeConfig &c, uint8_t kc, const char *k, char *v) {   // [STELLE_01] e [STELLE_02]
+  CfgStelle &s = c.stelle[kc];
   long n;
-  if (ugualeCI(k, "numero")) { if (!leggiLong(v, n, 0, CFG_MAX_STELLE)) return false; s.numero = (uint16_t)n; return true; }
+  // STELLE_02 accetta fino a 200 pixel: oltre 100 solo in modo luci (lo controlla cfgValida)
+  if (ugualeCI(k, "numero")) { if (!leggiLong(v, n, 0, kc ? CFG_MAX_PIXEL_LUCI : CFG_MAX_STELLE)) return false; s.numero = (uint16_t)n; return true; }
+  if (kc && ugualeCI(k, "modo")) {
+    if (ugualeCI(v, "stelle")) { s.luci = 0; return true; }
+    if (ugualeCI(v, "luci")) { s.luci = 1; return true; }
+    return false;
+  }
+  if (kc && ugualeCI(k, "sfumatura")) { if (!leggiLong(v, n, 0, 60000)) return false; c.sfumaturaMs = (uint16_t)n; return true; }
   if (ugualeCI(k, "attive")) { if (!leggiLong(v, n, 0, CFG_MAX_STELLE)) return false; s.attive = (uint8_t)n; return true; }
   if (ugualeCI(k, "lum_min")) { if (!leggiLong(v, n, 0, 255)) return false; s.lumMin = (uint8_t)n; return true; }
   if (ugualeCI(k, "lum_max")) { if (!leggiLong(v, n, 0, 255)) return false; s.lumMax = (uint8_t)n; return true; }
@@ -891,10 +1033,14 @@ void cfgParseLine(PresepeConfig &c, char *riga, char *sezione, uint16_t numeroRi
     if (!(ugualeCI(n, "CICLO") || ugualeCI(n, "FASI") || ugualeCI(n, "RELE") || ugualeCI(n, "COLORI") ||
           ugualeCI(n, "GIORNO") || ugualeCI(n, "TRAMONTO") || ugualeCI(n, "CREPUSCOLO") ||
           ugualeCI(n, "NOTTE") || ugualeCI(n, "ALBA") ||
-          ugualeCI(n, "STELLE_01") || ugualeCI(n, "STELLE_02") || ugualeCI(n, "COSTELLAZIONE") || ugualeCI(n, "SISTEMA") ||
+          ugualeCI(n, "STELLE_01") || ugualeCI(n, "STELLE_02") || ugualeCI(n, "COSTELLAZIONE") || ugualeCI(n, "LUCE") || ugualeCI(n, "SISTEMA") ||
           ugualeCI(n, "WIFI") || ugualeCI(n, "ACCESS_POINT") || ugualeCI(n, "AUTENTICAZIONE"))) { errore(c, numeroRiga); sezione[0] = 0; }
     else if (ugualeCI(n, "COSTELLAZIONE")) {        // ogni [COSTELLAZIONE] e' una costellazione nuova
       if (c.numCostellazioni < CFG_MAX_COSTELLAZIONI) costDefault(c.cost[c.numCostellazioni++]);
+      else { errore(c, numeroRiga); sezione[0] = 0; }
+    }
+    else if (ugualeCI(n, "LUCE")) {                 // ogni [LUCE] e' un programma nuovo
+      if (c.numLuci < CFG_MAX_LUCI) luceDefault(c.luce[c.numLuci++]);
       else { errore(c, numeroRiga); sezione[0] = 0; }
     }
     return;
@@ -908,8 +1054,9 @@ void cfgParseLine(PresepeConfig &c, char *riga, char *sezione, uint16_t numeroRi
   else if (ugualeCI(sezione, "FASI")) ok = sezFasi(c, k, v);
   else if (ugualeCI(sezione, "RELE")) ok = sezRele(c, k, v);
   else if (ugualeCI(sezione, "COLORI")) ok = sezColori(c, k, v);
-  else if (ugualeCI(sezione, "STELLE_01")) ok = sezStelle(c.stelle[0], k, v);
-  else if (ugualeCI(sezione, "STELLE_02")) ok = sezStelle(c.stelle[1], k, v);
+  else if (ugualeCI(sezione, "STELLE_01")) ok = sezStelle(c, 0, k, v);
+  else if (ugualeCI(sezione, "STELLE_02")) ok = sezStelle(c, 1, k, v);
+  else if (ugualeCI(sezione, "LUCE")) ok = sezLuce(c, k, v);
   else if (ugualeCI(sezione, "COSTELLAZIONE")) ok = sezCostellazione(c, k, v);
   else if (ugualeCI(sezione, "SISTEMA")) ok = sezSistema(c, k, v);
   else if (ugualeCI(sezione, "WIFI")) ok = sezWifi(c, k, v);
@@ -931,6 +1078,19 @@ void cfgValida(PresepeConfig &c) {
     errore(c, 0xFFFF);
   }
   if (c.potMax - c.potMin < 30) { c.potMin = 0; c.potMax = 1023; errore(c, 0xFFFF); }
+  // STELLE_02: oltre 100 pixel solo in modo luci. In modo luci niente stelle a caso ne'
+  // costellazioni su STELLE_02 (i pixel sono delle [LUCE]); con le stelle normali le [LUCE]
+  // non servono e "area2" torna al motore delle stelle.
+  if (c.stelle[1].luci) {
+    c.stelle[1].attive = 0;
+    bool cost = false;
+    for (uint8_t i = 0; i < CFG_MAX_STELLE / 2; i++) if (c.costStella[1][i]) { c.costStella[1][i] = 0; cost = true; }
+    if (cost) errore(c, 0xFFFF);
+    for (uint16_t i = c.stelle[1].numero; i < CFG_MAX_PIXEL_LUCI; i++) c.area2[i] = 0;   // pixel oltre la catena
+  } else {
+    if (c.stelle[1].numero > CFG_MAX_STELLE) { c.stelle[1].numero = CFG_MAX_STELLE; errore(c, 0xFFFF); }
+    memset(c.area2, 0, sizeof(c.area2));
+  }
   for (uint8_t k = 0; k < CFG_NUM_CATENE; k++) {
     CfgStelle &s = c.stelle[k];
     if (s.lumMin > s.lumMax) { s.lumMin = 22; s.lumMax = 75; errore(c, 0xFFFF); }
@@ -1343,27 +1503,34 @@ void setAlba(uint8_t r, uint8_t g, uint8_t b) {
 // Parametri in [STELLE_01] e [STELLE_02] (cfg.stelle[0] e cfg.stelle[1]).
 
 struct StatoStelle {
-  uint8_t lum[CFG_MAX_STELLE];
-  uint8_t ordine[CFG_MAX_STELLE];
-  bool twinkle[CFG_MAX_STELLE];
+  uint8_t *lum;                   // CFG_MAX_STELLE elementi ciascuno
+  uint8_t *ordine;
+  uint8_t *twinkle;
   uint8_t liberi;                 // stelle fuori dalle costellazioni: le prime "liberi" di ordine
   bool inSospeso;                 // pixel cambiati ma non ancora inviati (vedi stelleFlush)
   unsigned long ultimoShowUs;
+  uint16_t impronta;              // modo luci: somma dei pixel dell'ultimo invio (niente invio se uguale)
 };
-StatoStelle statoStelle[CFG_NUM_CATENE];
+// STELLE_01 ha il suo stato; quello di STELLE_02 sta nei 300 byte cfg.area2, che in modo luci
+// sono invece la luce di ogni pixel (in quel modo STELLE_02 non ha stelle a caso).
+uint8_t statoStelle01[3][CFG_MAX_STELLE];
+StatoStelle statoStelle[CFG_NUM_CATENE] = {
+  { statoStelle01[0], statoStelle01[1], statoStelle01[2], 0, false, 0, 0 },
+  { cfg.area2, cfg.area2 + CFG_MAX_STELLE, cfg.area2 + 2 * CFG_MAX_STELLE, 0, false, 0, 0 } };
 bool cieloGenerato = false;
 Fase ultimaFaseStelle = GIORNO;
 
 void generaCieloStellato(uint8_t k) {
   const CfgStelle &cs = cfg.stelle[k];
   StatoStelle &st = statoStelle[k];
+  if (cs.luci) { st.liberi = 0; return; }   // STELLE_02 in modo luci: area2 e' la mappa delle luci
   // Ogni notte scegliamo casualmente solo "attive" delle "numero" stelle fisiche.
   // Le altre restano completamente spente. Le stelle delle costellazioni non entrano
   // nella scelta: in ordine ci sono solo le stelle libere.
   st.liberi = 0;
   for (uint16_t i = 0; i < cs.numero; i++) {
     st.lum[i] = random(cs.lumMin, cs.lumMax + 1); // lum_min..lum_max (tenue)
-    st.twinkle[i] = false;
+    st.twinkle[i] = 0;
     if (!cfgCost(cfg, k, i)) st.ordine[st.liberi++] = (uint8_t)i;
   }
 
@@ -1376,7 +1543,7 @@ void generaCieloStellato(uint8_t k) {
   }
 
   // Tutte le stelle attive scintillano.
-  for (uint8_t n = 0; n < cs.attive && n < st.liberi; n++) st.twinkle[st.ordine[n]] = true;
+  for (uint8_t n = 0; n < cs.attive && n < st.liberi; n++) st.twinkle[st.ordine[n]] = 1;
 }
 
 void generaTuttiICieli() {
@@ -1433,7 +1600,102 @@ float livelloCostellazione(const CfgCostellazione &x, float p) {
   return 0.0f;
 }
 
+// ---------------------------------------------------------------- luci (STELLE_02 in modo luci)
+// Durata del ciclo in ms, per le sfumature delle luci (la aggiorna stelleAPosizione).
+unsigned long luciDurataMs = 60000UL;
+
+// Fuoco: tremolio veloce 55..100 % con due onde a periodi diversi per ogni pixel.
+uint8_t fattoreFuoco(uint8_t i) {
+  unsigned long t = millis();
+  unsigned long p1 = 230UL + (i * 37UL) % 170UL, p2 = 410UL + (i * 53UL) % 290UL;
+  unsigned long a = (t + i * 71UL) % p1, b = (t + i * 29UL) % p2;
+  uint16_t t1 = (uint16_t)(a * 200UL / p1), t2 = (uint16_t)(b * 200UL / p2);   // 0..199
+  if (t1 > 100) t1 = 200 - t1;
+  if (t2 > 100) t2 = 200 - t2;                                                  // triangoli 0..100
+  return (uint8_t)(55U + (45U * (6U * t1 + 4U * t2)) / 1000U);
+}
+
+static CfgRGB coloreAccensione(const CfgEventoLuce &e) {
+  uint8_t c = cfgEvColore(e);
+  return c ? cfg.coloriLuci[c - 1] : cfg.luce[cfgEvLuce(e)].colore;
+}
+
+// STELLE_02 in modo luci. Nel ciclo (posStelle >= 0) ogni [LUCE] fa come un rele': vale
+// l'ultimo evento gia' raggiunto nel ciclo (a GIORNO 0 % tutte spente), con il suo colore.
+// Effetto sfuma: dal colore di prima a quello nuovo in sfumaturaMs; fuoco: tremolio.
+// Fuori dal ciclo (test, avvio, STOP) tutte le luci seguono "livello" col loro colore.
+// I pixel vanno alla catena solo quando cambiano.
+void mostraLuci(float livello) {
+  const CfgStelle &cs = cfg.stelle[1];
+  StatoStelle &st = statoStelle[1];
+  Adafruit_NeoPixel &np = *catena[1];
+  const uint8_t nl = cfg.numLuci;
+  uint8_t col[CFG_MAX_LUCI][3];
+  uint8_t fuoco[(CFG_MAX_LUCI + 7) / 8];
+  memset(fuoco, 0, sizeof(fuoco));
+  if (posStelle < 0.0f) {
+    livello = constrain(livello, 0.0f, 1.0f);
+    for (uint8_t q = 0; q < nl; q++) {
+      const CfgLuce &x = cfg.luce[q];
+      float f = livello * x.lum / 255.0f;
+      col[q][0] = (uint8_t)(x.colore.r * f); col[q][1] = (uint8_t)(x.colore.g * f); col[q][2] = (uint8_t)(x.colore.b * f);
+    }
+  } else {
+    // ultimo (cur) e penultimo (prv) evento gia' raggiunto di ogni luce; 0xFF = nessuno
+    uint8_t cur[CFG_MAX_LUCI], prv[CFG_MAX_LUCI];
+    memset(cur, 0xFF, sizeof(cur)); memset(prv, 0xFF, sizeof(prv));
+    for (uint8_t i = 0; i < cfg.numEventiLuci; i++) {
+      const CfgEventoLuce &e = cfg.eventiLuci[i];
+      uint8_t q = cfgEvLuce(e);
+      if (q >= nl) continue;
+      float pos = cfgPosizione(cfg, cfgEvFase(e), e.pct);
+      if (pos > posStelle) continue;
+      if (cur[q] == 0xFF || pos >= cfgPosizione(cfg, cfgEvFase(cfg.eventiLuci[cur[q]]), cfg.eventiLuci[cur[q]].pct)) {
+        prv[q] = cur[q]; cur[q] = i;
+      } else if (prv[q] == 0xFF || pos >= cfgPosizione(cfg, cfgEvFase(cfg.eventiLuci[prv[q]]), cfg.eventiLuci[prv[q]].pct)) {
+        prv[q] = i;
+      }
+    }
+    for (uint8_t q = 0; q < nl; q++) {
+      const CfgLuce &x = cfg.luce[q];
+      CfgRGB a = { 0, 0, 0 };
+      if (cur[q] != 0xFF) {
+        const CfgEventoLuce &e = cfg.eventiLuci[cur[q]];
+        if (cfgEvAcceso(e)) a = coloreAccensione(e);
+        if (x.effetto == LUCE_SFUMA && cfg.sfumaturaMs) {
+          float trascorsi = (posStelle - cfgPosizione(cfg, cfgEvFase(e), e.pct)) * luciDurataMs / 100.0f;
+          if (trascorsi < cfg.sfumaturaMs) {
+            CfgRGB da = { 0, 0, 0 };
+            if (prv[q] != 0xFF && cfgEvAcceso(cfg.eventiLuci[prv[q]])) da = coloreAccensione(cfg.eventiLuci[prv[q]]);
+            float u = trascorsi / cfg.sfumaturaMs; u = u * u * (3.0f - 2.0f * u);
+            a.r = (uint8_t)(da.r + (a.r - da.r) * u); a.g = (uint8_t)(da.g + (a.g - da.g) * u); a.b = (uint8_t)(da.b + (a.b - da.b) * u);
+          }
+        }
+        if (x.effetto == LUCE_FUOCO && cfgEvAcceso(e)) fuoco[q >> 3] |= (uint8_t)(1 << (q & 7));
+      }
+      col[q][0] = (uint8_t)((a.r * (uint16_t)x.lum) / 255U);
+      col[q][1] = (uint8_t)((a.g * (uint16_t)x.lum) / 255U);
+      col[q][2] = (uint8_t)((a.b * (uint16_t)x.lum) / 255U);
+    }
+  }
+  np.clear();
+  uint16_t somma = 0;
+  for (uint16_t i = 0; i < cs.numero && i < CFG_MAX_PIXEL_LUCI; i++) {
+    uint8_t q = cfg.area2[i];
+    if (!q || q > nl) continue;
+    q--;
+    uint16_t r = col[q][0], g = col[q][1], b = col[q][2];
+    if (fuoco[q >> 3] & (1 << (q & 7))) { uint8_t f = fattoreFuoco((uint8_t)i); r = r * f / 100U; g = g * f / 100U; b = b * f / 100U; }
+    np.setPixelColor(i, np.Color((uint8_t)r, (uint8_t)g, (uint8_t)b));
+    somma = (uint16_t)((somma * 31U) + r + (g << 3) + (b << 6) + i);
+  }
+  somma |= 1;   // 0 = "da rimandare comunque" (la catena e' stata scritta da altri)
+  if (somma != st.impronta) { st.impronta = somma; st.inSospeso = true; }
+  stelleFlush();
+}
+
 void mostraStelle(uint8_t k, float livello) {
+  if (k && cfg.stelle[1].luci) { mostraLuci(livello); return; }
   const CfgStelle &cs = cfg.stelle[k];
   StatoStelle &st = statoStelle[k];
   Adafruit_NeoPixel &np = *catena[k];
@@ -1520,7 +1782,9 @@ void stelleFlush() {
     uint8_t k = (uint8_t)((turno + n) % CFG_NUM_CATENE);
     StatoStelle &st = statoStelle[k];
     unsigned long adessoUs = micros();
-    if (st.inSospeso && (unsigned long)(adessoUs - st.ultimoShowUs) >= 20000UL && !lnkQuiet()) {
+    // 200 pixel in modo luci sono 6 ms a interrupt spenti: al massimo 25 invii al secondo
+    unsigned long minimo = (k && cfg.stelle[1].luci) ? 40000UL : 20000UL;
+    if (st.inSospeso && (unsigned long)(adessoUs - st.ultimoShowUs) >= minimo && !lnkQuiet()) {
       catena[k]->show();
       st.ultimoShowUs = adessoUs;
       st.inSospeso = false;
@@ -1541,6 +1805,7 @@ void riempiCatena(uint8_t k, uint8_t r, uint8_t g, uint8_t b) {
   np.clear();
   for (uint16_t i = 0; i < cfg.stelle[k].numero; i++) np.setPixelColor(i, np.Color(r, g, b));
   np.show();
+  statoStelle[k].impronta = 0;   // le luci vanno rimandate appena tornano
 }
 
 void tuttoSpento() {
@@ -2023,7 +2288,10 @@ void stampaConfig() {
   }
   for (uint8_t k = 0; k < CFG_NUM_CATENE; k++) {
     Serial.print(F("STELLE_0")); Serial.print(k + 1); Serial.print(F(": ")); Serial.print(cfg.stelle[k].numero);
-    Serial.print(F(" pixel, attive ")); Serial.println(cfg.stelle[k].attive);
+    if (k && cfg.stelle[1].luci) {
+      Serial.print(F(" pixel, modo luci: ")); Serial.print(cfg.numLuci); Serial.print(F(" luci, "));
+      Serial.print(cfg.numEventiLuci); Serial.print(F(" eventi, ")); Serial.print(cfg.numColoriLuci); Serial.println(F(" colori negli eventi"));
+    } else { Serial.print(F(" pixel, attive ")); Serial.println(cfg.stelle[k].attive); }
   }
   if (cfg.wifiAbilitato == 3) {
     Serial.print(F("WiFi: automatico, rete di casa \"")); Serial.print(cfg.wifiSsid);
@@ -2112,7 +2380,8 @@ void stelleAPosizione(float p) {
     }
   }
 
-  posStelle = p;                     // le costellazioni usano la posizione nel ciclo
+  luciDurataMs = durataCiclo();      // le sfumature delle luci sono in ms
+  posStelle = p;                     // le costellazioni (e le luci) usano la posizione nel ciclo
   for (uint8_t k = 0; k < CFG_NUM_CATENE; k++) setStelle(k, livelloStelle[k]);
   posStelle = -1.0f;
 }
@@ -2863,7 +3132,7 @@ uint16_t lnkSeq = 0xFFFF;            // ultimo pezzo scritto (le ritrasmissioni 
 uint32_t lnkByte = 0;
 unsigned long lnkScritturaMs = 0;
 // pixel del test da web: bit per pixel, STELLE_01 (0) e STELLE_02 (1)
-uint8_t webPixel[2][(CFG_MAX_STELLE + 7) / 8];
+uint8_t webPixel[2][(CFG_MAX_PIXEL_LUCI + 7) / 8];
 // ultimo comando numerato eseguito e il suo esito (vedi lnkEsito)
 uint16_t lnkIdFatto = 0;
 uint8_t lnkIdEsito = 0;
@@ -3138,6 +3407,7 @@ void webPixelMostra(uint8_t k) {
     if (webPixel[k][i >> 3] & (1 << (i & 7)))
       np.setPixelColor(i, np.Color(webPixelColore.r, webPixelColore.g, webPixelColore.b));
   np.show();
+  statoStelle[k].impronta = 0;   // le luci vanno rimandate appena tornano
 }
 
 // Comandi che richiedono il test da web: lo attivano se serve (solo da test o ciclo).
@@ -3422,6 +3692,47 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; Gli eventi dei rele' si scrivono nelle sezioni delle fasi (rele = ...).\n"
   "\n"
   "; =============================================================================\n"
+  "; LUCI SU STELLE_02 (facoltativo): [STELLE_02] modo = luci\n"
+  "; =============================================================================\n"
+  "; Con \"modo = luci\" la catena STELLE_02 (fino a 200 pixel) non fa piu' stelle: ogni\n"
+  "; pixel e' una lucina comandata come un rele'. Le lucine si raggruppano in [LUCE]\n"
+  "; (massimo 48): una sezione per programma, con i suoi pixel, colore ed effetto.\n"
+  "; Le [LUCE] vanno scritte QUI, PRIMA delle sezioni delle fasi che le usano.\n"
+  ";   nome       nome della luce, unico (lo usano gli eventi)\n"
+  ";   pixel      pixel di STELLE_02 da 1 a 200, separati da virgole, da-a per una serie;\n"
+  ";              ogni pixel in una luce sola\n"
+  ";   colore     R, G, B 0..255 (predefinito 255,180,80: luce calda)\n"
+  ";   luminosita 0..255 (predefinita 255)\n"
+  ";   effetto    fisso  si accende e si spegne di colpo (predefinito)\n"
+  ";              sfuma  passa al colore nuovo in \"sfumatura\" ms ([STELLE_02])\n"
+  ";              fuoco  tremola come una fiamma\n"
+  "; Eventi, nelle sezioni delle fasi, come i rele' (massimo 96 in tutto):\n"
+  ";   luce = NOME, ON|OFF, %             accende col colore della luce / spegne\n"
+  ";   luce = NOME, ON, %, R, G, B        accende (o cambia colore) con questo colore\n"
+  ";                                      (massimo 32 colori diversi negli eventi)\n"
+  "; Come i rele': vale l'ultimo evento raggiunto e a GIORNO 0 % ripartono spente.\n"
+  "; Esempio (togli il ; davanti alle righe per usarlo):\n"
+  ";\n"
+  "; [LUCE]\n"
+  "; nome    = Casa pastore\n"
+  "; pixel   = 1-3, 17\n"
+  "; colore  = 255,160,60\n"
+  "; effetto = sfuma\n"
+  ";\n"
+  "; [LUCE]\n"
+  "; nome    = Falo'\n"
+  "; pixel   = 40-42\n"
+  "; colore  = 255,90,0\n"
+  "; effetto = fuoco\n"
+  ";\n"
+  "; e nelle sezioni delle fasi:\n"
+  "; [TRAMONTO]  luce = Casa pastore, ON, 20\n"
+  ";             luce = Falo', ON, 60\n"
+  "; [NOTTE]     luce = Casa pastore, ON, 50, 120,60,20     (piu' fioca a meta' notte)\n"
+  "; [ALBA]      luce = Casa pastore, OFF, 30\n"
+  ";             luce = Falo', OFF, 50\n"
+  "\n"
+  "; =============================================================================\n"
   "; LE FASI: [GIORNO]  [TRAMONTO]  [CREPUSCOLO]  [NOTTE]  [ALBA]\n"
   "; =============================================================================\n"
   "; Ogni sezione descrive cosa succede in quella fase: colori delle strisce RGB\n"
@@ -3574,7 +3885,10 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; Le catene STELLE_01 e STELLE_02 funzionano allo stesso modo, ognuna con i suoi\n"
   "; valori: per esempio due zone del cielo.\n"
   "; Le stelle compaiono nel CREPUSCOLO, sono piene di NOTTE e svaniscono nell'ALBA.\n"
-  "numero  = 50          ; pixel WS2811 della catena STELLE_02 (massimo 100, 0 = non usata)\n"
+  "; modo = luci: la catena non fa stelle, i suoi pixel sono le [LUCE] (vedi sopra).\n"
+  "modo    = stelle      ; stelle | luci\n"
+  "numero  = 50          ; pixel WS2811 della catena STELLE_02 (massimo 100, con modo = luci 200)\n"
+  "sfumatura = 1500      ; modo = luci: ms dell'effetto sfuma\n"
   "attive  = 35          ; quante stelle si accendono ogni notte, scelte a caso\n"
   "lum_min = 22          ; luminosita' minima e massima di ogni stella (0..255, tienile tenui)\n"
   "lum_max = 75\n"
