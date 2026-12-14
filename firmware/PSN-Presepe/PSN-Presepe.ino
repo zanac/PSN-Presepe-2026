@@ -428,13 +428,14 @@ void cfgDefault(PresepeConfig &c) {
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
   c.releAttivoBasso = 0;
   static const uint8_t EV[][4] = {             // fase, rele', acceso, %
+    { CFG_GIORNO,   5, 1,  0 }, { CFG_GIORNO,   5, 0,  2 },
     { CFG_GIORNO,   1, 1, 75 }, { CFG_GIORNO,   0, 1, 80 }, { CFG_GIORNO,   7, 1, 95 },
     { CFG_TRAMONTO, 5, 1,  5 }, { CFG_TRAMONTO, 9, 1, 20 }, { CFG_TRAMONTO, 2, 1, 30 }, { CFG_TRAMONTO, 10, 1, 30 },
     { CFG_TRAMONTO, 3, 1, 35 }, { CFG_TRAMONTO, 8, 1, 50 }, { CFG_TRAMONTO, 11, 1, 50 },
     { CFG_TRAMONTO, 0, 0, 70 }, { CFG_TRAMONTO, 1, 0, 70 }, { CFG_TRAMONTO, 6, 1, 90 },
     { CFG_NOTTE,    9, 0, 15 }, { CFG_NOTTE,    3, 0, 20 }, { CFG_NOTTE,    8, 0, 20 }, { CFG_NOTTE,   10, 0, 20 },
     { CFG_NOTTE,   11, 0, 25 }, { CFG_NOTTE,    7, 0, 95 },
-    { CFG_ALBA,     2, 0,  5 }, { CFG_ALBA,     5, 0, 10 }, { CFG_ALBA,     6, 0, 10 } };
+    { CFG_ALBA,     2, 0,  5 }, { CFG_ALBA,     6, 0, 10 } };
   strcpy(c.nome[0], "Mercato 1"); strcpy(c.nome[1], "Mercato 2"); strcpy(c.nome[2], "Castello"); strcpy(c.nome[3], "Case liv 3");
   strcpy(c.nome[5], "Locanda"); strcpy(c.nome[6], "FuocoLocanda"); strcpy(c.nome[7], "Fuoco grotta");
   strcpy(c.nome[9], "Casa mulino"); strcpy(c.nome[10], "Casa liv 21"); strcpy(c.nome[11], "Casa liv 22");
@@ -3482,6 +3483,8 @@ const char INI_PREDEFINITO[] PROGMEM =
   "alba     =  15,    246, 220, 208     ; quasi bianca, come il cielo...\n"
   "alba     =  85,    246, 220, 208     ; ...fino all'85 %\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine giorno\n"
+  "rele     = Grp_02_02, ON,   0         ; locanda ancora accesa a inizio giorno (a cavallo della fine del ciclo)...\n"
+  "rele     = Grp_02_02, OFF,  2         ; ...e spenta al 2 % del giorno\n"
   "rele     = Grp_01_02, ON,  75         ; mercato 2 acceso al 75 % del giorno\n"
   "rele     = Grp_01_01, ON,  80         ; mercato 1 acceso all'80 % del giorno\n"
   "rele     = Grp_02_04, ON,  95         ; fuoco grotta acceso al 95 % del giorno\n"
@@ -3535,8 +3538,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "cielo    =  38,      9,   7, 255     ; ...fino al picco rosso (38 %)...\n"
   "cielo    = 100,    210,  82,  18     ; ...poi schiarisce mentre l'alba sbiadisce, fino al caldo del GIORNO\n"
   "rele     = Grp_01_03, OFF,  5         ; castello spento al 5 % dell'alba\n"
-  "rele     = Grp_02_02, OFF, 10         ; locanda e fuoco locanda spenti al 10 % dell'alba\n"
-  "rele     = Grp_02_03, OFF, 10\n"
+  "rele     = Grp_02_03, OFF, 10         ; fuoco locanda spento al 10 % dell'alba\n"
   "\n"
   "[COLORI]\n"
   "; Limite di luminosita' per striscia, in % (0..100). Abbassa tutta la striscia in\n"
