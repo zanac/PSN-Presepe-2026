@@ -29,6 +29,7 @@ int beeps=0; void buzzerBeep(bool=true){beeps++;}
 uint8_t out[3][3]; void setCielo(uint8_t r,uint8_t g,uint8_t b){out[0][0]=r;out[0][1]=g;out[0][2]=b;} void setTramonto(uint8_t r,uint8_t g,uint8_t b){out[1][0]=r;out[1][1]=g;out[1][2]=b;} void setAlba(uint8_t r,uint8_t g,uint8_t b){out[2][0]=r;out[2][1]=g;out[2][2]=b;}
 void tuttoSpento(){memset(out,0,sizeof out);} void spegniRele(){}
 bool lastStartRead,stableStart,lastNextRead,stableNext,lastTestRead,stableTest; unsigned long cycleStartMs,pauseStartedMs; bool running;
+void applicaPartenza(){ cycleStartMs=millis(); running=!cfg.partenzaInPausa; if(!running) pauseStartedMs=cycleStartMs; }   // [CICLO] partenza (only marcia/pausa here)
 #include "mode.inc"
 int fails=0;
 #define CHECK(c) do{ if(!(c)){fails++; printf("FAIL line %d: %s\n",__LINE__,#c);} }while(0)

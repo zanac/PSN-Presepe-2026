@@ -233,7 +233,8 @@ struct PresepeConfig {
   uint32_t durataMs[3];      // 3 scaglioni selezionati dal potenziometro
   int16_t  potMin, potMax;   // corsa utile letta su A0
   uint8_t  potInvertito;     // 1 = pot cablato al contrario (comportamento storico)
-  uint8_t  partenzaInPausa;  // 1 = dopo il boot il ciclo parte in PAUSA
+  uint8_t  partenzaInPausa;  // dopo il boot: 0 = marcia, 1 = PAUSA, 2 = spento (STOP, START/AVANTI per partire)
+  uint8_t  cicliAvanti;      // AVANTI in STOP: quanti cicli fare prima di tornare spento
   // [FASI] inizio di ogni fase in % del ciclo (GIORNO parte da 0)
   float    pTramonto, pCrepuscolo, pNotte, pAlba;
   // [RELE]
@@ -422,7 +423,7 @@ void cfgDefault(PresepeConfig &c) {
   // [CICLO] - 1 / 3 / 5 minuti, pot invertito come nel cablaggio storico.
   c.durataMs[0] = 39000UL; c.durataMs[1] = 117000UL; c.durataMs[2] = 195000UL;
   c.potMin = 0; c.potMax = 1023;  // Rev D: pot esterno alimentato a 5 V -> corsa 0..1023
-  c.potInvertito = 1; c.partenzaInPausa = 0;
+  c.potInvertito = 1; c.partenzaInPausa = 2; c.cicliAvanti = 2;
   // [FASI]
   c.pTramonto = 51.28f; c.pCrepuscolo = 66.67f; c.pNotte = 74.36f; c.pAlba = 87.18f;
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
@@ -566,8 +567,10 @@ static bool sezCiclo(PresepeConfig &c, const char *k, char *v) {
   if (ugualeCI(k, "partenza")) {
     if (ugualeCI(v, "marcia")) { c.partenzaInPausa = 0; return true; }
     if (ugualeCI(v, "pausa"))  { c.partenzaInPausa = 1; return true; }
+    if (ugualeCI(v, "spento")) { c.partenzaInPausa = 2; return true; }
     return false;
   }
+  if (ugualeCI(k, "cicli_avanti")) { if (!leggiLong(v, n, 1, 20)) return false; c.cicliAvanti = (uint8_t)n; return true; }
   return false;
 }
 static bool sezFasi(PresepeConfig &c, const char *k, char *v) {
@@ -1078,6 +1081,7 @@ int potRawStabile = 0;
 const unsigned long DEBOUNCE_MS = 20;
 #define DEBUG_INTERVAL_MS (cfg.debugMs)   // [SISTEMA] debug_ms (0 = nessun log periodico)
 #define START_STOP_MS 2000UL              // START tenuto cosi' a lungo = STOP
+#define AVANTI_CONTINUO_MS 3000UL         // in STOP, AVANTI tenuto cosi' a lungo = ciclo continuo
 
 // ============================================================
 // STATO
@@ -1155,7 +1159,7 @@ extern bool iniCreato;
 void entraTest();
 void entraTestWeb();
 void fermaPresepe();
-void avviaPresepe();
+void avviaPresepe(uint8_t cicli = 0);
 void mostraOledStop();
 void riavviaSoftware();
 void setup();
@@ -2253,16 +2257,36 @@ void fermaPresepe() {
   mostraOledStop();
 }
 
-// PLAY: riparte dall'inizio del GIORNO, in marcia.
-void avviaPresepe() {
+// PLAY: riparte dall'inizio del GIORNO, in marcia. cicli = 0: ciclo continuo; n: dopo n cicli
+// completi torna in STOP (AVANTI premuto in STOP).
+uint8_t cicliDaFare = 0, cicliFatti = 0;
+float ultimaPCicli = 0.0f;
+void avviaPresepe(uint8_t cicli) {
   if (!fermo) return;
   fermo = false;
   running = true;
   cycleStartMs = millis();
   cieloGenerato = false; ultimaFaseStelle = GIORNO;
+  cicliDaFare = cicli; cicliFatti = 0; ultimaPCicli = 0.0f;
   buzzerBeep();
-  Serial.println(F("PLAY: ciclo dall'inizio del GIORNO"));
+  if (cicli) { Serial.print(F("PLAY: ")); Serial.print(cicli); Serial.println(F(" cicli dall'inizio del GIORNO, poi STOP")); }
+  else Serial.println(F("PLAY: ciclo continuo dall'inizio del GIORNO"));
   oledMostraPopup(OLED_PLAY);
+}
+
+// Dopo il boot (o l'uscita dalla modalita' colore) secondo [CICLO] partenza.
+void applicaPartenza() {
+  cycleStartMs = millis();
+  cicliDaFare = 0;
+  if (cfg.partenzaInPausa == 2) {        // spento: come STOP, senza bip
+    fermo = true; running = false; pauseStartedMs = cycleStartMs;
+    tuttoSpento(); spegniRele();
+    Serial.println(F("Partenza spento: START = ciclo continuo, AVANTI = cicli poi STOP, AVANTI tenuto 3 s = continuo"));
+    mostraOledStop();
+  } else {
+    fermo = false; running = !cfg.partenzaInPausa;
+    if (!running) pauseStartedMs = cycleStartMs;
+  }
 }
 
 void mostraOledStop() {
@@ -2272,8 +2296,9 @@ void mostraOledStop() {
   display.setTextSize(3);
   display.setCursor(28, 8); display.print(F("STOP"));
   display.setTextSize(1);
-  display.setCursor(0, 40); display.print(F("tutto spento"));
-  display.setCursor(0, 54); display.print(F("START = PLAY"));
+  display.setCursor(0, 36); display.print(F("START: ciclo continuo"));
+  display.setCursor(0, 46); display.print(F("AVANTI: ")); display.print(cfg.cicliAvanti); display.print(cfg.cicliAvanti == 1 ? F(" ciclo") : F(" cicli"));
+  display.setCursor(0, 56); display.print(F("AVANTI 3 s: continuo"));
   display.display();
 }
 
@@ -2763,9 +2788,7 @@ void esciModalitaColore() {
   lastStartRead = stableStart = digitalRead(PIN_START);
   lastNextRead  = stableNext  = digitalRead(PIN_NEXT);
   lastTestRead  = stableTest  = digitalRead(PIN_TEST);
-  cycleStartMs = millis();
-  running = !cfg.partenzaInPausa;
-  if (!running) pauseStartedMs = cycleStartMs;
+  applicaPartenza();
   Serial.println(F("USCITA MODALITA' COLORE: parte il ciclo"));
   buzzerBeep();
 }
@@ -3390,7 +3413,13 @@ const char INI_PREDEFINITO[] PROGMEM =
   "pot_min = 0\n"
   "pot_max = 1023\n"
   "pot_invertito = 1     ; 1 = manopola tutta a destra = ciclo piu' corto (cablaggio storico)\n"
-  "partenza = marcia     ; marcia = il ciclo parte subito dopo l'avvio, pausa = parte in pausa\n"
+  "; Come parte il presepe all'accensione:\n"
+  ";   marcia = il ciclo parte subito; pausa = parte in pausa;\n"
+  ";   spento = tutto spento (come STOP): START = ciclo continuo, AVANTI = \"cicli_avanti\"\n"
+  ";            cicli e poi di nuovo spento, AVANTI tenuto 3 s = ciclo continuo.\n"
+  "; Anche dopo uno STOP (START tenuto 2 s) START e AVANTI ripartono cosi'.\n"
+  "partenza = spento\n"
+  "cicli_avanti = 2      ; cicli fatti con AVANTI da spento, poi torna spento (1..20)\n"
   "\n"
   "[FASI]\n"
   "; Inizio di ogni fase, in % del ciclo completo. Il GIORNO parte sempre da 0 e\n"
@@ -3827,11 +3856,7 @@ void setup() {
   durataCicloStabile = durataDaRaw(potRawStabile);
 
   // Il tempo dell'autotest non fa parte del ciclo scenografico.
-  cycleStartMs = millis();
-  if (cfg.partenzaInPausa) {            // [CICLO] partenza = pausa
-    running = false;
-    pauseStartedMs = cycleStartMs;
-  }
+  applicaPartenza();                     // [CICLO] partenza = marcia | pausa | spento
 
   Serial.println();
   Serial.println(F("========================================"));
@@ -3899,9 +3924,23 @@ void loop() {
     }
   }
 
+  // AVANTI: in marcia (premuto) = fase successiva. In STOP: breve (al rilascio) = cicli_avanti
+  // cicli e poi di nuovo STOP; tenuto 3 s = ciclo continuo.
+  static bool nextGiu = false, nextLungo = false;
+  static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
                       lastNextRead, stableNext, dbNextMs)) {
-    if (!testInCorso && !fermo) faseAvanti();
+    if (fermo) { nextGiu = true; nextLungo = false; nextGiuMs = millis(); }
+    else if (!testInCorso) faseAvanti();
+  }
+  if (nextGiu) {
+    if (stableNext == HIGH) {                          // rilasciato
+      nextGiu = false;
+      if (!nextLungo && fermo) avviaPresepe(cfg.cicliAvanti);
+    } else if (!nextLungo && millis() - nextGiuMs >= AVANTI_CONTINUO_MS) {
+      nextLungo = true;
+      if (fermo) avviaPresepe(0);
+    }
   }
 
   if (pulsantePremuto(PIN_TEST,
@@ -3980,6 +4019,16 @@ void loop() {
     // posizione ricalcolate anche per scena, rele' e display.
     durata = durataCiclo();
     p = percentualeCiclo(durata);
+    // AVANTI in STOP: contati i cicli completi (la posizione torna indietro a GIORNO 0 %)
+    if (cicliDaFare) {
+      if (p + 50.0f < ultimaPCicli && ++cicliFatti >= cicliDaFare) {
+        Serial.print(F("Fatti ")); Serial.print(cicliFatti); Serial.println(F(" cicli: STOP"));
+        cicliDaFare = 0;
+        fermaPresepe();
+        return;
+      }
+      ultimaPCicli = p;
+    }
     aggiornaScena(p);
     aggiornaReleSchedulati(p);
     aggiornaOled(durata, p);

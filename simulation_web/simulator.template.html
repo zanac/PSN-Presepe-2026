@@ -383,7 +383,8 @@ function parse(text) {
       if (d) { const x = intIn(v, 10, 86400); if (x !== null) { c.durate[+d[1] - 1] = x; ok = true; } }
       else if (kl === "pot_min" || kl === "pot_max") { const x = intIn(v, 0, 1023); if (x !== null) { chk[kl] = x; ok = true; } }
       else if (kl === "pot_invertito") ok = bool(v) !== null;
-      else if (kl === "partenza") ok = ci(v, "marcia") || ci(v, "pausa");
+      else if (kl === "partenza") ok = ci(v, "marcia") || ci(v, "pausa") || ci(v, "spento");
+      else if (kl === "cicli_avanti") ok = intIn(v, 1, 20) !== null;
     } else if (sez === "FASI") {
       const idx = ["tramonto","crepuscolo","notte","alba"].indexOf(kl);
       if (idx >= 0) { const x = floatIn(v, 1, 99); if (x !== null) { c.fasi[idx] = x; ok = true; } }
