@@ -428,7 +428,7 @@ void cfgDefault(PresepeConfig &c) {
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
   c.releAttivoBasso = 0;
   static const uint8_t EV[][4] = {             // fase, rele', acceso, %
-    { CFG_GIORNO,   5, 1,  0 }, { CFG_GIORNO,   5, 0,  2 },
+    { CFG_GIORNO,   4, 1,  0 }, { CFG_GIORNO,   5, 1,  0 }, { CFG_GIORNO,   5, 0,  2 },
     { CFG_GIORNO,   1, 1, 75 }, { CFG_GIORNO,   0, 1, 80 }, { CFG_GIORNO,   7, 1, 95 },
     { CFG_TRAMONTO, 5, 1,  5 }, { CFG_TRAMONTO, 9, 1, 20 }, { CFG_TRAMONTO, 2, 1, 30 }, { CFG_TRAMONTO, 10, 1, 30 },
     { CFG_TRAMONTO, 3, 1, 35 }, { CFG_TRAMONTO, 8, 1, 50 }, { CFG_TRAMONTO, 11, 1, 50 },
@@ -437,7 +437,7 @@ void cfgDefault(PresepeConfig &c) {
     { CFG_NOTTE,   11, 0, 25 }, { CFG_NOTTE,    7, 0, 95 },
     { CFG_ALBA,     2, 0,  5 }, { CFG_ALBA,     6, 0, 10 } };
   strcpy(c.nome[0], "Mercato 1"); strcpy(c.nome[1], "Mercato 2"); strcpy(c.nome[2], "Castello"); strcpy(c.nome[3], "Case liv 3");
-  strcpy(c.nome[5], "Locanda"); strcpy(c.nome[6], "FuocoLocanda"); strcpy(c.nome[7], "Fuoco grotta");
+  strcpy(c.nome[4], "Luci fisse"); strcpy(c.nome[5], "Locanda"); strcpy(c.nome[6], "FuocoLocanda"); strcpy(c.nome[7], "Fuoco grotta");
   strcpy(c.nome[9], "Casa mulino"); strcpy(c.nome[10], "Casa liv 21"); strcpy(c.nome[11], "Casa liv 22");
   c.numEventi = sizeof(EV) / sizeof(EV[0]);
   for (uint8_t i = 0; i < c.numEventi; i++) {
@@ -3438,6 +3438,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "nome2  = Mercato 2    ; Grp_01_02\n"
   "nome3  = Castello     ; Grp_01_03\n"
   "nome4  = Case liv 3   ; Grp_01_04 (case livello 3)\n"
+  "nome5  = Luci fisse   ; Grp_02_01 (accese per tutto il ciclo)\n"
   "nome6  = Locanda      ; Grp_02_02\n"
   "nome7  = FuocoLocanda ; Grp_02_03\n"
   "nome8  = Fuoco grotta ; Grp_02_04\n"
@@ -3509,6 +3510,7 @@ const char INI_PREDEFINITO[] PROGMEM =
   "alba     =  15,    246, 220, 208     ; quasi bianca, come il cielo...\n"
   "alba     =  85,    246, 220, 208     ; ...fino all'85 %\n"
   "alba     = 100,      0,   0,   0     ; spenta a fine giorno\n"
+  "rele     = Grp_02_01, ON,   0         ; luci fisse accese per tutto il ciclo (si spengono solo in STOP)\n"
   "rele     = Grp_02_02, ON,   0         ; locanda ancora accesa a inizio giorno (a cavallo della fine del ciclo)...\n"
   "rele     = Grp_02_02, OFF,  2         ; ...e spenta al 2 % del giorno\n"
   "rele     = Grp_01_02, ON,  75         ; mercato 2 acceso al 75 % del giorno\n"
