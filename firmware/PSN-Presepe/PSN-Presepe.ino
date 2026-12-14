@@ -233,8 +233,7 @@ struct PresepeConfig {
   uint32_t durataMs[3];      // 3 scaglioni selezionati dal potenziometro
   int16_t  potMin, potMax;   // corsa utile letta su A0
   uint8_t  potInvertito;     // 1 = pot cablato al contrario (comportamento storico)
-  uint8_t  partenzaInPausa;  // dopo il boot: 0 = marcia, 1 = PAUSA, 2 = spento (STOP, START/AVANTI per partire)
-  uint8_t  cicliAvanti;      // AVANTI in STOP: quanti cicli fare prima di tornare spento
+  uint8_t  partenzaInPausa;  // dopo il boot: 0 = marcia, 1 = spento ("partenza = pausa": STOP, START/AVANTI per partire)
   // [FASI] inizio di ogni fase in % del ciclo (GIORNO parte da 0)
   float    pTramonto, pCrepuscolo, pNotte, pAlba;
   // [RELE]
@@ -423,7 +422,7 @@ void cfgDefault(PresepeConfig &c) {
   // [CICLO] - 1 / 3 / 5 minuti, pot invertito come nel cablaggio storico.
   c.durataMs[0] = 39000UL; c.durataMs[1] = 117000UL; c.durataMs[2] = 195000UL;
   c.potMin = 0; c.potMax = 1023;  // Rev D: pot esterno alimentato a 5 V -> corsa 0..1023
-  c.potInvertito = 1; c.partenzaInPausa = 2; c.cicliAvanti = 2;
+  c.potInvertito = 1; c.partenzaInPausa = 1;
   // [FASI]
   c.pTramonto = 51.28f; c.pCrepuscolo = 66.67f; c.pNotte = 74.36f; c.pAlba = 87.18f;
   // [RELE] - logica alta, nessuna forzatura, schedulazione di esempio (rele' 0..15 = Grp_01_01..Grp_04_04).
@@ -567,10 +566,8 @@ static bool sezCiclo(PresepeConfig &c, const char *k, char *v) {
   if (ugualeCI(k, "partenza")) {
     if (ugualeCI(v, "marcia")) { c.partenzaInPausa = 0; return true; }
     if (ugualeCI(v, "pausa"))  { c.partenzaInPausa = 1; return true; }
-    if (ugualeCI(v, "spento")) { c.partenzaInPausa = 2; return true; }
     return false;
   }
-  if (ugualeCI(k, "cicli_avanti")) { if (!leggiLong(v, n, 1, 20)) return false; c.cicliAvanti = (uint8_t)n; return true; }
   return false;
 }
 static bool sezFasi(PresepeConfig &c, const char *k, char *v) {
@@ -1082,6 +1079,7 @@ const unsigned long DEBOUNCE_MS = 20;
 #define DEBUG_INTERVAL_MS (cfg.debugMs)   // [SISTEMA] debug_ms (0 = nessun log periodico)
 #define START_STOP_MS 2000UL              // START tenuto cosi' a lungo = STOP
 #define AVANTI_CONTINUO_MS 3000UL         // in STOP, AVANTI tenuto cosi' a lungo = ciclo continuo
+#define CICLI_AVANTI 2                    // in STOP, AVANTI breve = tanti cicli e poi di nuovo STOP
 
 // ============================================================
 // STATO
@@ -2274,18 +2272,18 @@ void avviaPresepe(uint8_t cicli) {
   oledMostraPopup(OLED_PLAY);
 }
 
-// Dopo il boot (o l'uscita dalla modalita' colore) secondo [CICLO] partenza.
+// Dopo il boot (o l'uscita dalla modalita' colore) secondo [CICLO] partenza: marcia = parte
+// subito; pausa = parte spento (come STOP), START o AVANTI lo avviano.
 void applicaPartenza() {
   cycleStartMs = millis();
   cicliDaFare = 0;
-  if (cfg.partenzaInPausa == 2) {        // spento: come STOP, senza bip
+  if (cfg.partenzaInPausa) {             // "pausa" = spento: come STOP, senza bip
     fermo = true; running = false; pauseStartedMs = cycleStartMs;
     tuttoSpento(); spegniRele();
-    Serial.println(F("Partenza spento: START = ciclo continuo, AVANTI = cicli poi STOP, AVANTI tenuto 3 s = continuo"));
+    Serial.println(F("Parte spento: START = ciclo continuo, AVANTI = 2 cicli poi STOP, AVANTI tenuto 3 s = continuo"));
     mostraOledStop();
   } else {
-    fermo = false; running = !cfg.partenzaInPausa;
-    if (!running) pauseStartedMs = cycleStartMs;
+    fermo = false; running = true;
   }
 }
 
@@ -2297,7 +2295,7 @@ void mostraOledStop() {
   display.setCursor(28, 8); display.print(F("STOP"));
   display.setTextSize(1);
   display.setCursor(0, 36); display.print(F("START: ciclo continuo"));
-  display.setCursor(0, 46); display.print(F("AVANTI: ")); display.print(cfg.cicliAvanti); display.print(cfg.cicliAvanti == 1 ? F(" ciclo") : F(" cicli"));
+  display.setCursor(0, 46); display.print(F("AVANTI: 2 cicli"));
   display.setCursor(0, 56); display.print(F("AVANTI 3 s: continuo"));
   display.display();
 }
@@ -3414,12 +3412,11 @@ const char INI_PREDEFINITO[] PROGMEM =
   "pot_max = 1023\n"
   "pot_invertito = 1     ; 1 = manopola tutta a destra = ciclo piu' corto (cablaggio storico)\n"
   "; Come parte il presepe all'accensione:\n"
-  ";   marcia = il ciclo parte subito; pausa = parte in pausa;\n"
-  ";   spento = tutto spento (come STOP): START = ciclo continuo, AVANTI = \"cicli_avanti\"\n"
-  ";            cicli e poi di nuovo spento, AVANTI tenuto 3 s = ciclo continuo.\n"
+  ";   marcia = il ciclo parte subito;\n"
+  ";   pausa  = parte tutto spento (come STOP): START = ciclo continuo, AVANTI = 2 cicli e\n"
+  ";            poi di nuovo spento, AVANTI tenuto 3 s = ciclo continuo.\n"
   "; Anche dopo uno STOP (START tenuto 2 s) START e AVANTI ripartono cosi'.\n"
-  "partenza = spento\n"
-  "cicli_avanti = 2      ; cicli fatti con AVANTI da spento, poi torna spento (1..20)\n"
+  "partenza = pausa\n"
   "\n"
   "[FASI]\n"
   "; Inizio di ogni fase, in % del ciclo completo. Il GIORNO parte sempre da 0 e\n"
@@ -3856,7 +3853,7 @@ void setup() {
   durataCicloStabile = durataDaRaw(potRawStabile);
 
   // Il tempo dell'autotest non fa parte del ciclo scenografico.
-  applicaPartenza();                     // [CICLO] partenza = marcia | pausa | spento
+  applicaPartenza();                     // [CICLO] partenza = marcia | pausa (= spento)
 
   Serial.println();
   Serial.println(F("========================================"));
@@ -3924,8 +3921,8 @@ void loop() {
     }
   }
 
-  // AVANTI: in marcia (premuto) = fase successiva. In STOP: breve (al rilascio) = cicli_avanti
-  // cicli e poi di nuovo STOP; tenuto 3 s = ciclo continuo.
+  // AVANTI: in marcia (premuto) = fase successiva. In STOP: breve (al rilascio) = 2 cicli e poi
+  // di nuovo STOP; tenuto 3 s = ciclo continuo.
   static bool nextGiu = false, nextLungo = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
@@ -3936,7 +3933,7 @@ void loop() {
   if (nextGiu) {
     if (stableNext == HIGH) {                          // rilasciato
       nextGiu = false;
-      if (!nextLungo && fermo) avviaPresepe(cfg.cicliAvanti);
+      if (!nextLungo && fermo) avviaPresepe(CICLI_AVANTI);
     } else if (!nextLungo && millis() - nextGiuMs >= AVANTI_CONTINUO_MS) {
       nextLungo = true;
       if (fermo) avviaPresepe(0);

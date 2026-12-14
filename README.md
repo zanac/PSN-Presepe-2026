@@ -437,7 +437,7 @@ The DIP switches sit under the shield once the board is mounted: do C1–C3 with
    | `SD ASSENTE` | no card |
 
 5. Run the self-test (about 22 s), with an optional melody played during it. Skipped with `fastboot = 1`.
-6. Start the cycle from the beginning of GIORNO, running or paused according to `partenza`; with `partenza = spento` (the default) everything stays off, as in STOP, until START or NEXT is pressed.
+6. Start the cycle from the beginning of GIORNO, running with `partenza = marcia`; with `partenza = pausa` (the default) everything stays off instead, as in STOP, until START or NEXT is pressed.
 
 **Fast boot** (`[SISTEMA] fastboot`, default **1**, since release 038) keeps only the 3 s splash and skips the SD status screen (unless the file has errors), the self-test and the melody, so the scene starts immediately. Set `fastboot = 0` for the full start-up; `autotest_avvio` and `melodia_avvio` then decide whether the self-test and the melody run (the melody plays only during the self-test, so `melodia_avvio` has no effect with `autotest_avvio = 0`).
 
@@ -446,7 +446,7 @@ The DIP switches sit under the shield once the board is mounted: do C1–C3 with
 | Button | Action |
 |---|---|
 | **START/STOP** | Short press (acts on release): pause or resume; resumes exactly where it stopped. In TEST mode it exits TEST. **Held 2 s: STOP** — everything off (relays, including those forced with `forzaN = on`, strips, both star chains); the OLED shows `STOP` and TEST is ignored. A short press in STOP is **PLAY**: the cycle starts again from the beginning of GIORNO, running continuously. Meant for ceremonies. |
-| **NEXT** | While the cycle runs: jump to the start of the next phase. **In STOP** (or at power-on with `partenza = spento`): short press (on release) = run `cicli_avanti` cycles (default 2) from the beginning of GIORNO, then everything off again; **held 3 s** = continuous cycle, like START. |
+| **NEXT** | While the cycle runs: jump to the start of the next phase. **In STOP** (or at power-on with `partenza = pausa`): short press (on release) = run 2 cycles from the beginning of GIORNO, then everything off again; **held 3 s** = continuous cycle, like START. |
 | **TEST** | Enter TEST mode, then step through 34 tests (with `[WIFI] abilitato` 1, 2 or 3 the first step shows the WiFi state: the IP address and `<nome>.local`, in access-point mode also the network name; `non collegato` with 1, `cerco la rete...` with 3 while it is still trying, `ESP non risponde` in access-point mode when the ESP8266 does not answer): each colour of each strip, the colours of STELLE_01 and of STELLE_02, everything together (the three strips full white, both star chains and all 16 relays on), then relays 1–16 one at a time, with their names if defined, and last the potentiometer: the display shows live the A0 reading, its position in the `pot_min..pot_max` travel and the cycle length it selects. The cycle time is frozen while in TEST. |
 | **Potentiometer** | Selects one of the three cycle lengths; the change is applied once the knob settles. |
 
@@ -550,7 +550,7 @@ The card is read at power-on, and again after *Riavvia il presepe* on the web pa
 
 | Section | Keys |
 |---|---|
-| `[CICLO]` | `durata1..3` (s, 10–86400), `pot_min`, `pot_max`, `pot_invertito`, `partenza = marcia / pausa / spento`, `cicli_avanti` (1–20, cycles run with NEXT from off) |
+| `[CICLO]` | `durata1..3` (s, 10–86400), `pot_min`, `pot_max`, `pot_invertito`, `partenza = marcia / pausa` (pausa = starts off) |
 | `[FASI]` | start % of `tramonto`, `crepuscolo`, `notte`, `alba` (1–99, must be strictly increasing) |
 | `[RELE]` | `logica = alta / bassa`, `nome1..16` (max 12 characters, no commas; define them before the events that use them), `forza1..16 = auto / on / off` |
 | `[GIORNO]`, `[TRAMONTO]`, `[CREPUSCOLO]`, `[NOTTE]`, `[ALBA]` | what happens in that phase: `cielo` / `tramonto` / `alba = %, R, G, B [, morbida / lineare]` (strip colours, up to 20 tappe per strip) and `rele = RELAY, ON/OFF, %` (up to 64 events in all), see below |

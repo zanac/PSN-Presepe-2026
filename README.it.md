@@ -437,7 +437,7 @@ Con la scheda montata i DIP switch restano sotto lo shield: fai C1–C3 con la s
    | `SD ASSENTE` | nessuna scheda |
 
 5. Esegue l'autotest (circa 22 s), con una melodia opzionale che suona durante l'autotest. Saltato con `fastboot = 1`.
-6. Avvia il ciclo dall'inizio del GIORNO, in marcia o in pausa secondo `partenza`; con `partenza = spento` (predefinito) resta tutto spento, come in STOP, finché non si preme START o AVANTI.
+6. Avvia il ciclo dall'inizio del GIORNO, in marcia secondo `partenza = marcia`; con `partenza = pausa` (predefinito) resta invece tutto spento, come in STOP, finché non si preme START o AVANTI.
 
 **Avvio rapido** (`[SISTEMA] fastboot`, predefinito **1** dalla release 038): mantiene solo i 3 s della schermata iniziale e salta la schermata della SD (tranne se il file ha errori), l'autotest e la melodia, così la scena parte subito. Con `fastboot = 0` l'avvio è completo, e `autotest_avvio` e `melodia_avvio` decidono se eseguire autotest e melodia (la melodia suona solo durante l'autotest, quindi con `autotest_avvio = 0` `melodia_avvio` non ha effetto).
 
@@ -446,7 +446,7 @@ Con la scheda montata i DIP switch restano sotto lo shield: fai C1–C3 con la s
 | Pulsante | Azione |
 |---|---|
 | **START/STOP** | Pressione breve (al rilascio): pausa o ripresa; riparte esattamente da dove si era fermato. In modalità TEST, esce dal TEST. **Tenuto 2 s: STOP**: tutto spento (relè, anche quelli forzati con `forzaN = on`, strisce, le due catene di stelle); l'OLED mostra `STOP` e TEST è ignorato. Una pressione breve in STOP è **PLAY**: il ciclo riparte dall'inizio del GIORNO, a ciclo continuo. Pensato per le cerimonie. |
-| **AVANTI (NEXT)** | Durante il ciclo: salta all'inizio della fase successiva. **In STOP** (o all'accensione con `partenza = spento`): pressione breve (al rilascio) = fa `cicli_avanti` cicli (predefinito 2) dall'inizio del GIORNO e poi torna tutto spento; **tenuto 3 s** = ciclo continuo, come START. |
+| **AVANTI (NEXT)** | Durante il ciclo: salta all'inizio della fase successiva. **In STOP** (o all'accensione con `partenza = pausa`): pressione breve (al rilascio) = fa 2 cicli dall'inizio del GIORNO e poi torna tutto spento; **tenuto 3 s** = ciclo continuo, come START. |
 | **TEST** | Entra in modalità TEST, poi scorre 34 prove (con `[WIFI] abilitato` 1, 2 o 3 la prima schermata mostra lo stato del WiFi: indirizzo IP e `<nome>.local`, in modo access point anche il nome della rete; `non collegato` con 1, `cerco la rete...` con 3 mentre sta ancora provando, `ESP non risponde` in modo access point quando l'ESP8266 non risponde): ogni colore di ogni striscia, i colori di STELLE_01 e di STELLE_02, tutto insieme (le tre strisce in bianco pieno, le due catene di stelle e tutti i 16 relè accesi), poi i relè 1–16 uno alla volta, con il loro nome se definito, e per ultimo il potenziometro: il display mostra dal vivo la lettura di A0, la sua posizione nella corsa `pot_min..pot_max` e la durata del ciclo che sceglie. Durante il TEST il tempo del ciclo è fermo. |
 | **Potenziometro** | Sceglie una delle tre durate del ciclo; la modifica vale quando la manopola si ferma. |
 
@@ -550,7 +550,7 @@ La scheda viene letta all'accensione, e di nuovo dopo *Riavvia il presepe* dalla
 
 | Sezione | Chiavi |
 |---|---|
-| `[CICLO]` | `durata1..3` (s, 10–86400), `pot_min`, `pot_max`, `pot_invertito`, `partenza = marcia / pausa / spento`, `cicli_avanti` (1–20, cicli fatti con AVANTI da spento) |
+| `[CICLO]` | `durata1..3` (s, 10–86400), `pot_min`, `pot_max`, `pot_invertito`, `partenza = marcia / pausa` (pausa = parte spento) |
 | `[FASI]` | % di inizio di `tramonto`, `crepuscolo`, `notte`, `alba` (1–99, devono essere strettamente crescenti) |
 | `[RELE]` | `logica = alta / bassa`, `nome1..16` (max 12 caratteri, senza virgole; definiscili prima degli eventi che li usano), `forza1..16 = auto / on / off` |
 | `[GIORNO]`, `[TRAMONTO]`, `[CREPUSCOLO]`, `[NOTTE]`, `[ALBA]` | cosa succede in quella fase: `cielo` / `tramonto` / `alba = %, R, G, B [, morbida / lineare]` (colori delle strisce, fino a 20 tappe per striscia) e `rele = RELÈ, ON/OFF, %` (fino a 64 eventi in tutto), vedi sotto |
