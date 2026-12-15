@@ -113,7 +113,7 @@ const uint8_t OLED_H = 64;
 Adafruit_SSD1306 display(OLED_W, OLED_H, &Wire, -1);
 bool oledPresente = false;
 unsigned long oledPopupFino = 0;
-enum OledPopup : uint8_t { OLED_NESSUNO, OLED_PAUSA, OLED_RIPRESA, OLED_AVANTI, OLED_TEST, OLED_VELOCITA, OLED_PLAY };
+enum OledPopup : uint8_t { OLED_NESSUNO, OLED_PAUSA, OLED_RIPRESA, OLED_AVANTI, OLED_TEST, OLED_VELOCITA, OLED_PLAY, OLED_TIMER };
 OledPopup oledPopup = OLED_NESSUNO;
 int ultimoPotOled = -1;
 int potRawOled = 0;
@@ -1158,6 +1158,16 @@ void entraTest();
 void entraTestWeb();
 void fermaPresepe();
 void avviaPresepe(uint8_t cicli = 0);
+// Spegnimento a tempo del ciclo continuo e cicli di AVANTI (definiti vicino a fermaPresepe)
+#define AVANTI_TIMER_MS    5000UL
+#define LAMPO_ACCESO_MS    1000UL
+#define LAMPO_PERIODO_MS   1500UL
+#define LAMPI_CONFERMA     3
+#define SPEGNI_CONTINUO_MS (2UL * 60UL * 60UL * 1000UL)
+extern bool lampeggioConferma, timerContinuo;
+extern unsigned long timerContinuoMs;
+extern uint8_t cicliDaFare, cicliFatti;
+void oledAngoloSpegnimento();
 void mostraOledStop();
 void riavviaSoftware();
 void setup();
@@ -1886,6 +1896,7 @@ void aggiornaOled(unsigned long durata, float p) {
       case OLED_AVANTI: display.print(F("AVANTI")); break;
       case OLED_TEST: display.print(F("TEST")); break;
       case OLED_VELOCITA: display.print(F("VELOCITA")); break;
+      case OLED_TIMER: display.print(F("2 ORE")); break;
       default: break;
     }
     display.setTextSize(1);
@@ -1899,6 +1910,8 @@ void aggiornaOled(unsigned long durata, float p) {
       display.print(F("Test uscite in corso"));
     } else if (oledPopup==OLED_PLAY) {
       display.print(F("Ciclo dall'inizio"));
+    } else if (oledPopup==OLED_TIMER) {
+      display.print(F("Spegnimento a tempo"));
     } else {
       display.print(running ? F("Ciclo in esecuzione") : F("Ciclo fermo"));
     }
@@ -1907,6 +1920,7 @@ void aggiornaOled(unsigned long durata, float p) {
     int pf=(int)(percentualeFase(p,f)+0.5f);
     display.setTextSize(1);
     display.setCursor(0,0); display.print(F("PSN-PRESEPE"));
+    oledAngoloSpegnimento();
     display.setCursor(0,18); display.print(nomeFase(f));
     display.setCursor(94,18); display.print(pf); display.print('%');
     display.drawRect(0,31,128,11,SSD1306_WHITE);
@@ -1918,6 +1932,23 @@ void aggiornaOled(unsigned long durata, float p) {
     display.print(F(" (mm:ss)"));
   }
   display.display();
+}
+
+// Angolo in alto a destra: tempo allo STOP automatico ("OFF 1:47", nell'ultimo minuto
+// "OFF 0:42s") o ciclo dei 2 di AVANTI ("CICLO 1/2"). Vuoto nel ciclo continuo normale.
+void oledAngoloSpegnimento() {
+  char s[12];
+  if (timerContinuo) {
+    unsigned long trascorso = millis() - timerContinuoMs;
+    unsigned long resto = trascorso < SPEGNI_CONTINUO_MS ? SPEGNI_CONTINUO_MS - trascorso : 0UL;
+    unsigned long sec = (resto + 999UL) / 1000UL;
+    if (sec < 60UL) snprintf(s, sizeof s, "OFF 0:%02lus", sec);
+    else { unsigned long min = (sec + 59UL) / 60UL; snprintf(s, sizeof s, "OFF %lu:%02lu", min / 60UL, min % 60UL); }
+  } else if (cicliDaFare) {
+    snprintf(s, sizeof s, "CICLO %u/%u", (unsigned)(cicliFatti + 1), (unsigned)cicliDaFare);
+  } else return;
+  display.setCursor(128 - 6 * (int)strlen(s), 0);
+  display.print(s);
 }
 
 bool inizializzaOled() {
@@ -2244,17 +2275,13 @@ void spegniRele() {
 // Spegnimento a tempo del ciclo continuo: AVANTI tenuto altri 5 s mentre il ciclo continuo
 // va -> 3 lampi bianchi delle strisce (1 s accese, 0,5 s spente) come conferma, poi dopo
 // 2 ore il presepe va in STOP come alla fine dei 2 cicli. STOP e PLAY lo annullano.
-#define AVANTI_TIMER_MS    5000UL
-#define LAMPO_ACCESO_MS    1000UL
-#define LAMPO_PERIODO_MS   1500UL
-#define LAMPI_CONFERMA     3
-#define SPEGNI_CONTINUO_MS (2UL * 60UL * 60UL * 1000UL)
 bool lampeggioConferma = false, timerContinuo = false;
 unsigned long lampeggioMs = 0, timerContinuoMs = 0;
 
 void avviaTimerContinuo() {
   lampeggioConferma = true; lampeggioMs = millis();
   buzzerBeep();
+  if (oledPresente) { oledPopup = OLED_TIMER; oledPopupFino = millis() + LAMPI_CONFERMA * LAMPO_PERIODO_MS; }
   Serial.println(F("AVANTI 5 s: spegnimento automatico fra 2 ore (dopo 3 lampi)"));
 }
 
