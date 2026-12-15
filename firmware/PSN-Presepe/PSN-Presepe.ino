@@ -1163,7 +1163,7 @@ void avviaPresepe(uint8_t cicli = 0);
 #define LAMPO_ACCESO_MS    1000UL
 #define LAMPO_PERIODO_MS   1500UL
 #define LAMPI_CONFERMA     3
-#define LAMPI_AGGIUNTA     5
+#define LAMPI_AGGIUNTA     2
 #define AGGIUNTA_MS        (30UL * 60UL * 1000UL)
 #define SPEGNI_CONTINUO_MS (2UL * 60UL * 60UL * 1000UL)
 extern bool lampeggioConferma, timerContinuo;
@@ -2278,7 +2278,7 @@ void spegniRele() {
 // Spegnimento a tempo del ciclo continuo: AVANTI tenuto altri 5 s mentre il ciclo continuo
 // va -> 3 lampi bianchi delle strisce (1 s accese, 0,5 s spente) come conferma, poi dopo
 // 2 ore il presepe va in STOP come alla fine dei 2 cicli. Con lo spegnimento gia' attivo,
-// AVANTI tenuto 5 s aggiunge 30 minuti (conferma: 5 lampi). STOP e PLAY lo annullano.
+// AVANTI tenuto 5 s aggiunge 30 minuti (conferma: 2 lampi). STOP e PLAY lo annullano.
 bool lampeggioConferma = false, timerContinuo = false;
 uint8_t lampiDaFare = 0;
 unsigned long lampeggioMs = 0, timerFineMs = 0;
@@ -3988,7 +3988,7 @@ void loop() {
   // continuo. Durante il ciclo (continuo o 2 cicli, anche in pausa) breve (al rilascio) = STOP,
   // tutto spento. Nel ciclo continuo tenuto 5 s (o, se il ciclo e' appena partito con la stessa
   // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore. Con lo
-  // spegnimento a tempo gia' attivo, tenuto 5 s = +30 minuti (5 lampi).
+  // spegnimento a tempo gia' attivo, tenuto 5 s = +30 minuti (2 lampi).
   static bool nextGiu = false, nextLungo = false, nextDaStop = false, nextConTimer = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
@@ -4107,7 +4107,7 @@ void loop() {
     }
     aggiornaScena(p);
     // Conferma dello spegnimento a tempo: 3 lampi bianchi sopra la scena, poi parte il conto
-    // (5 lampi per i +30 minuti, che sono gia' aggiunti)
+    // (2 lampi per i +30 minuti, che sono gia' aggiunti)
     if (lampeggioConferma) {
       unsigned long t = millis() - lampeggioMs;
       if (t >= lampiDaFare * LAMPO_PERIODO_MS) {
