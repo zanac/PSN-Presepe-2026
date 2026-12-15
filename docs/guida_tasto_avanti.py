@@ -16,14 +16,14 @@ H1 = st("h1", f="Helvetica-Bold", s=22, l=26)
 SUB = st("sub", s=10.5, l=14, c=MUTED)
 H2 = st("h2", f="Helvetica-Bold", s=12.5, l=16, c=ACC, spaceBefore=4)
 B = st("b"); BB = st("bb", f="Helvetica-Bold"); SM = st("sm", s=8.5, l=11, c=MUTED)
-CELL = st("cell", s=9.2, l=12); CELLB = st("cellb", f="Helvetica-Bold", s=9.2, l=12)
+CELL = st("cell", s=8.8, l=11.2); CELLB = st("cellb", f="Helvetica-Bold", s=8.8, l=11.2)
 P = lambda t, s=B: Paragraph(t, s)
 
 def tabella(righe, larghezze, testata=True):
     t = Table([[P(c, CELLB if (testata and i == 0) or j == 0 else CELL) for j, c in enumerate(r)] for i, r in enumerate(righe)],
               colWidths=larghezze)
     stile = [("GRID", (0, 0), (-1, -1), 0.6, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+             ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
              ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5)]
     if testata: stile.append(("BACKGROUND", (0, 0), (-1, 0), HEAD))
     for i in range(1 if testata else 0, len(righe), 2): stile.append(("BACKGROUND", (0, i), (-1, i), SOFT))
@@ -41,7 +41,7 @@ s = [P("Tasto AVANTI (SKIP)", H1), Spacer(1, 2),
          ["Stato del presepe", "Pressione breve", "Tenuto premuto"],
          ["<b>Spento / STOP</b><br/>(all'accensione con <i>partenza = pausa</i>, dopo uno STOP o a fine dei cicli)",
           "Avvia <b>2 cicli</b> dall'inizio del GIORNO, poi torna tutto spento.",
-          "<b>3 s</b>: avvia il <b>ciclo continuo</b>."],
+          "<b>5 s</b>: avvia il <b>ciclo continuo</b> con <b>3 lampi bianchi</b> e <b>spegnimento automatico dopo 2 ore</b>."],
          ["<b>2 cicli in corso</b>", "<b>STOP</b>: si spegne tutto.", "Nessun effetto speciale: al rilascio <b>STOP</b>."],
          ["<b>Ciclo continuo</b>", "<b>STOP</b>: si spegne tutto.",
           "<b>5 s</b>: <b>3 lampi bianchi</b> delle strisce, poi parte lo <b>spegnimento automatico dopo 2 ore</b>."],
@@ -51,11 +51,12 @@ s = [P("Tasto AVANTI (SKIP)", H1), Spacer(1, 2),
      Spacer(1, 4),
      P("Vale anche con il ciclo in pausa. Durante il TEST delle uscite AVANTI non fa nulla; nella modalità colore ha le sue funzioni (cambia striscia, canale G).", SM),
      Spacer(1, 6),
-     P("Tenendolo premuto da spento, senza mai lasciarlo", H2),
+     P("Come avviare", H2),
      tabella([
-         ["Dopo 3 s", "parte il ciclo continuo"],
-         ["Dopo 8 s (3 + 5)", "3 lampi bianchi: attivato lo spegnimento dopo 2 ore"],
-         ["Oltre", "nulla: per aggiungere 30 minuti rilascia e tieni premuto di nuovo per 5 s"],
+         ["2 cicli e poi spento", "AVANTI breve da spento"],
+         ["Ciclo continuo per 2 ore", "AVANTI tenuto 5 s da spento (3 lampi bianchi), oppure START breve e poi AVANTI tenuto 5 s"],
+         ["Ciclo continuo senza fine", "START breve da spento"],
+         ["Altri 30 minuti", "con le 2 ore attive, rilascia e tieni premuto di nuovo AVANTI per 5 s (2 lampi bianchi)"],
      ], [0.30 * W, 0.70 * W], testata=False),
      Spacer(1, 6),
      P("Cosa si vede", H2),
@@ -77,6 +78,6 @@ s = [P("Tasto AVANTI (SKIP)", H1), Spacer(1, 2),
      P("&bull; Il <b>salto alla fase successiva</b> non è più sul pulsante: si fa dalla pagina web.", B), Spacer(1, 2),
      P("&bull; START: breve = pausa / ripresa (da spento: ciclo continuo); tenuto 2 s = STOP.", B)]),
 ]
-SimpleDocTemplate(OUT, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=14 * mm, bottomMargin=12 * mm,
+SimpleDocTemplate(OUT, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=12 * mm, bottomMargin=10 * mm,
                   title="Tasto AVANTI (SKIP) - PSN-Presepe", author="PSN-Presepe").build(s)
 print(OUT)

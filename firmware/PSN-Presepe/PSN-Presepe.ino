@@ -1078,7 +1078,6 @@ int potRawStabile = 0;
 const unsigned long DEBOUNCE_MS = 20;
 #define DEBUG_INTERVAL_MS (cfg.debugMs)   // [SISTEMA] debug_ms (0 = nessun log periodico)
 #define START_STOP_MS 2000UL              // START tenuto cosi' a lungo = STOP
-#define AVANTI_CONTINUO_MS 3000UL         // in STOP, AVANTI tenuto cosi' a lungo = ciclo continuo
 #define CICLI_AVANTI 2                    // in STOP, AVANTI breve = tanti cicli e poi di nuovo STOP
 
 // ============================================================
@@ -2341,7 +2340,7 @@ void applicaPartenza() {
   if (cfg.partenzaInPausa) {             // "pausa" = spento: come STOP, senza bip
     fermo = true; running = false; pauseStartedMs = cycleStartMs;
     tuttoSpento(); spegniRele();
-    Serial.println(F("Parte spento: START = ciclo continuo, AVANTI = 2 cicli poi STOP, AVANTI tenuto 3 s = continuo"));
+    Serial.println(F("Parte spento: START = ciclo continuo, AVANTI = 2 cicli poi STOP, AVANTI tenuto 5 s = continuo con STOP dopo 2 ore"));
     mostraOledStop();
   } else {
     fermo = false; running = true;
@@ -2357,7 +2356,7 @@ void mostraOledStop() {
   display.setTextSize(1);
   display.setCursor(0, 36); display.print(F("START: ciclo continuo"));
   display.setCursor(0, 46); display.print(F("AVANTI: 2 cicli"));
-  display.setCursor(0, 56); display.print(F("AVANTI 3 s: continuo"));
+  display.setCursor(0, 56); display.print(F("AVANTI 5 s: 2 ore"));
   display.display();
 }
 
@@ -3475,7 +3474,8 @@ const char INI_PREDEFINITO[] PROGMEM =
   "; Come parte il presepe all'accensione:\n"
   ";   marcia = il ciclo parte subito;\n"
   ";   pausa  = parte tutto spento (come STOP): START = ciclo continuo, AVANTI = 2 cicli e\n"
-  ";            poi di nuovo spento, AVANTI tenuto 3 s = ciclo continuo.\n"
+  ";            poi di nuovo spento, AVANTI tenuto 5 s = ciclo continuo\n"
+  ";            che si spegne da solo dopo 2 ore.\n"
   "; Anche dopo uno STOP (START tenuto 2 s) START e AVANTI ripartono cosi'.\n"
   "partenza = pausa\n"
   "\n"
@@ -3984,16 +3984,16 @@ void loop() {
     }
   }
 
-  // AVANTI: in STOP breve (al rilascio) = 2 cicli e poi di nuovo STOP; tenuto 3 s = ciclo
-  // continuo. Durante il ciclo (continuo o 2 cicli, anche in pausa) breve (al rilascio) = STOP,
-  // tutto spento. Nel ciclo continuo tenuto 5 s (o, se il ciclo e' appena partito con la stessa
-  // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore. Con lo
+  // AVANTI: in STOP breve (al rilascio) = 2 cicli e poi di nuovo STOP; tenuto 5 s = ciclo
+  // continuo con 3 lampi bianchi e spegnimento automatico dopo 2 ore. Durante il ciclo (continuo
+  // o 2 cicli, anche in pausa) breve (al rilascio) = STOP, tutto spento. Nel ciclo continuo
+  // tenuto 5 s = 3 lampi bianchi e spegnimento automatico dopo 2 ore. Con lo
   // spegnimento a tempo gia' attivo, tenuto 5 s = +30 minuti (2 lampi).
-  static bool nextGiu = false, nextLungo = false, nextDaStop = false, nextConTimer = false;
+  static bool nextGiu = false, nextLungo = false, nextConTimer = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
                       lastNextRead, stableNext, dbNextMs)) {
-    if (fermo || !testInCorso) { nextGiu = true; nextLungo = false; nextDaStop = fermo; nextConTimer = timerContinuo; nextGiuMs = millis(); }
+    if (fermo || !testInCorso) { nextGiu = true; nextLungo = false; nextConTimer = timerContinuo; nextGiuMs = millis(); }
   }
   if (nextGiu) {
     unsigned long tenuto = millis() - nextGiuMs;
@@ -4001,13 +4001,13 @@ void loop() {
       nextGiu = false;
       if (!nextLungo) { if (fermo) avviaPresepe(CICLI_AVANTI); else if (!testInCorso) fermaPresepe(); }
     } else if (fermo) {
-      if (!nextLungo && tenuto >= AVANTI_CONTINUO_MS) { nextLungo = true; avviaPresepe(0); }
+      if (!nextLungo && tenuto >= AVANTI_TIMER_MS) { nextLungo = true; avviaPresepe(0); avviaTimerContinuo(); }
     } else if (!nextLungo && !testInCorso && nextConTimer && timerContinuo && !lampeggioConferma &&
                tenuto >= AVANTI_TIMER_MS) {
       nextLungo = true;                                // il rilascio non fa altro
       aggiungiMezzora();
-    } else if (!testInCorso && !cicliDaFare && !lampeggioConferma && !timerContinuo &&
-               tenuto >= (nextDaStop ? AVANTI_CONTINUO_MS : 0UL) + AVANTI_TIMER_MS) {
+    } else if (!nextLungo && !testInCorso && !cicliDaFare && !lampeggioConferma && !timerContinuo &&
+               tenuto >= AVANTI_TIMER_MS) {
       nextLungo = true;                                // il rilascio non fa altro
       avviaTimerContinuo();
     }
