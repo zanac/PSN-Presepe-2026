@@ -2241,7 +2241,25 @@ void spegniRele() {
 
 // STOP (START tenuto 2 s, o pulsante Stop della pagina web): spegne tutto, anche i
 // rele' forzati con forzaN = on, e resta cosi' finche' non arriva PLAY.
+// Spegnimento a tempo del ciclo continuo: AVANTI tenuto altri 5 s mentre il ciclo continuo
+// va -> 3 lampi bianchi delle strisce (1 s accese, 0,5 s spente) come conferma, poi dopo
+// 2 ore il presepe va in STOP come alla fine dei 2 cicli. STOP e PLAY lo annullano.
+#define AVANTI_TIMER_MS    5000UL
+#define LAMPO_ACCESO_MS    1000UL
+#define LAMPO_PERIODO_MS   1500UL
+#define LAMPI_CONFERMA     3
+#define SPEGNI_CONTINUO_MS (2UL * 60UL * 60UL * 1000UL)
+bool lampeggioConferma = false, timerContinuo = false;
+unsigned long lampeggioMs = 0, timerContinuoMs = 0;
+
+void avviaTimerContinuo() {
+  lampeggioConferma = true; lampeggioMs = millis();
+  buzzerBeep();
+  Serial.println(F("AVANTI 5 s: spegnimento automatico fra 2 ore (dopo 3 lampi)"));
+}
+
 void fermaPresepe() {
+  lampeggioConferma = false; timerContinuo = false;
   if (fermo) return;
   if (testInCorso) { testInCorso = false; testWeb = false; testMostraIP = false; testMostraPot = false; testIndice = 0; }
   fermo = true;
@@ -2266,6 +2284,7 @@ void avviaPresepe(uint8_t cicli) {
   cycleStartMs = millis();
   cieloGenerato = false; ultimaFaseStelle = GIORNO;
   cicliDaFare = cicli; cicliFatti = 0; ultimaPCicli = 0.0f;
+  lampeggioConferma = false; timerContinuo = false;
   buzzerBeep();
   if (cicli) { Serial.print(F("PLAY: ")); Serial.print(cicli); Serial.println(F(" cicli dall'inizio del GIORNO, poi STOP")); }
   else Serial.println(F("PLAY: ciclo continuo dall'inizio del GIORNO"));
@@ -3923,22 +3942,27 @@ void loop() {
     }
   }
 
-  // AVANTI: durante il ciclo (continuo o 2 cicli, anche in pausa) = STOP, tutto spento. In STOP: breve (al rilascio) = 2 cicli e poi
-  // di nuovo STOP; tenuto 3 s = ciclo continuo.
-  static bool nextGiu = false, nextLungo = false;
+  // AVANTI: in STOP breve (al rilascio) = 2 cicli e poi di nuovo STOP; tenuto 3 s = ciclo
+  // continuo. Durante il ciclo (continuo o 2 cicli, anche in pausa) breve (al rilascio) = STOP,
+  // tutto spento. Nel ciclo continuo tenuto 5 s (o, se il ciclo e' appena partito con la stessa
+  // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore.
+  static bool nextGiu = false, nextLungo = false, nextDaStop = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
                       lastNextRead, stableNext, dbNextMs)) {
-    if (fermo) { nextGiu = true; nextLungo = false; nextGiuMs = millis(); }
-    else if (!testInCorso) fermaPresepe();
+    if (fermo || !testInCorso) { nextGiu = true; nextLungo = false; nextDaStop = fermo; nextGiuMs = millis(); }
   }
   if (nextGiu) {
+    unsigned long tenuto = millis() - nextGiuMs;
     if (stableNext == HIGH) {                          // rilasciato
       nextGiu = false;
-      if (!nextLungo && fermo) avviaPresepe(CICLI_AVANTI);
-    } else if (!nextLungo && millis() - nextGiuMs >= AVANTI_CONTINUO_MS) {
-      nextLungo = true;
-      if (fermo) avviaPresepe(0);
+      if (!nextLungo) { if (fermo) avviaPresepe(CICLI_AVANTI); else if (!testInCorso) fermaPresepe(); }
+    } else if (fermo) {
+      if (!nextLungo && tenuto >= AVANTI_CONTINUO_MS) { nextLungo = true; avviaPresepe(0); }
+    } else if (!testInCorso && !cicliDaFare && !lampeggioConferma && !timerContinuo &&
+               tenuto >= (nextDaStop ? AVANTI_CONTINUO_MS : 0UL) + AVANTI_TIMER_MS) {
+      nextLungo = true;                                // il rilascio non fa altro
+      avviaTimerContinuo();
     }
   }
 
@@ -4028,7 +4052,24 @@ void loop() {
       }
       ultimaPCicli = p;
     }
+    // Ciclo continuo con spegnimento a tempo: dopo 2 ore STOP, come alla fine dei 2 cicli
+    if (timerContinuo && millis() - timerContinuoMs >= SPEGNI_CONTINUO_MS) {
+      Serial.println(F("Passate 2 ore di ciclo continuo: STOP"));
+      fermaPresepe();
+      return;
+    }
     aggiornaScena(p);
+    // Conferma dello spegnimento a tempo: 3 lampi bianchi sopra la scena, poi parte il conto
+    if (lampeggioConferma) {
+      unsigned long t = millis() - lampeggioMs;
+      if (t >= LAMPI_CONFERMA * LAMPO_PERIODO_MS) {
+        lampeggioConferma = false; timerContinuo = true; timerContinuoMs = millis();
+        Serial.println(F("Spegnimento automatico attivo: STOP fra 2 ore"));
+      } else {
+        uint8_t v = (t % LAMPO_PERIODO_MS) < LAMPO_ACCESO_MS ? 255 : 0;
+        setCielo(v, v, v); setTramonto(v, v, v); setAlba(v, v, v);
+      }
+    }
     aggiornaReleSchedulati(p);
     aggiornaOled(durata, p);
 
