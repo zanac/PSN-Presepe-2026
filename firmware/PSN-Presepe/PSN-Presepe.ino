@@ -2299,9 +2299,25 @@ void aggiungiMezzora() {
   Serial.println(F("AVANTI 5 s: +30 minuti allo spegnimento automatico"));
 }
 
+// Sblocco del rele' Grp_02_01 (Luci fisse, 220 V) allo STOP: se era acceso, dopo lo
+// spegnimento viene riacceso e rispento 3 volte, 2 s per passo, e finisce spento.
+#define RELE_SBLOCCO       4                   // indice 0..15: Grp_02_01
+#define SBLOCCO_PASSO_MS   2000UL
+#define SBLOCCO_PASSI      6                   // acceso/spento x 3, l'ultimo passo e' spento
+uint8_t sbloccoPassi = 0;
+unsigned long sbloccoMs = 0;
+
+void sbloccoReleTick() {
+  if (!sbloccoPassi || millis() - sbloccoMs < SBLOCCO_PASSO_MS) return;
+  sbloccoMs = millis();
+  sbloccoPassi--;
+  scriviRele(RELE_SBLOCCO, sbloccoPassi & 1);  // 5,3,1 = acceso; 4,2,0 = spento
+}
+
 void fermaPresepe() {
   lampeggioConferma = false; timerContinuo = false;
   if (fermo) return;
+  if (releStato & (1U << RELE_SBLOCCO)) { sbloccoPassi = SBLOCCO_PASSI; sbloccoMs = millis(); }
   if (testInCorso) { testInCorso = false; testWeb = false; testMostraIP = false; testMostraPot = false; testIndice = 0; }
   fermo = true;
   running = false;
@@ -2326,6 +2342,7 @@ void avviaPresepe(uint8_t cicli) {
   cieloGenerato = false; ultimaFaseStelle = GIORNO;
   cicliDaFare = cicli; cicliFatti = 0; ultimaPCicli = 0.0f;
   lampeggioConferma = false; timerContinuo = false;
+  sbloccoPassi = 0;
   buzzerBeep();
   if (cicli) { Serial.print(F("PLAY: ")); Serial.print(cicli); Serial.println(F(" cicli dall'inizio del GIORNO, poi STOP")); }
   else Serial.println(F("PLAY: ciclo continuo dall'inizio del GIORNO"));
@@ -4020,6 +4037,7 @@ void loop() {
 
   // ----- STOP: tutto resta spento -----
   if (fermo) {
+    sbloccoReleTick();                         // Grp_02_01: acceso/spento 3 volte dopo lo STOP
     static unsigned long stopOledMs = 0;
     if (millis() - stopOledMs >= 2000) { stopOledMs = millis(); mostraOledStop(); }
     if (DEBUG_INTERVAL_MS && millis() - lastDebugMs >= DEBUG_INTERVAL_MS) {
