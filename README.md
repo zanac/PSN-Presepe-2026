@@ -94,7 +94,7 @@ Everything in `hardware/rev-d/kicad/`, `manufacturing/` (except the frozen order
 | **STELLE_01** (stars) | 12 V WS2811 chain on D5 (default 50 pixels) | Random stars appear at dusk, twinkle individually at night, fade at dawn |
 | **STELLE_02** (stars) | 12 V WS2811 chain on D8 (default 50 pixels) | Same behaviour as STELLE_01, with its own settings: a second zone of the sky |
 | **Relays 1–16** | Omron G5Q-1, potential-free COM/NO/NC contacts | Switched on/off at programmable points of each phase |
-| **Controls** | START/STOP, NEXT, TEST buttons, speed potentiometer | Pause/resume, jump to next phase, output test, choose 1 of 3 cycle lengths |
+| **Controls** | START/STOP, NEXT, TEST buttons, speed potentiometer | Pause/resume, start and STOP, output test, choose 1 of 3 cycle lengths |
 | **OLED** | 0.96" SSD1306 128×64 I2C | Phase, progress, cycle length, SD status, test steps (optional) |
 | **Buzzer** | passive piezo / magnetic buzzer | Key beeps and a start-up melody (optional) |
 | **microSD** | push-push slot on the board edge | `PRESEPE.INI` with all parameters; without a card the built-in defaults are used |
@@ -446,7 +446,7 @@ The DIP switches sit under the shield once the board is mounted: do C1–C3 with
 | Button | Action |
 |---|---|
 | **START/STOP** | Short press (acts on release): pause or resume; resumes exactly where it stopped. In TEST mode it exits TEST. **Held 2 s: STOP** — everything off (relays, including those forced with `forzaN = on`, strips, both star chains); the OLED shows `STOP` and TEST is ignored. A short press in STOP is **PLAY**: the cycle starts again from the beginning of GIORNO, running continuously. Meant for ceremonies. |
-| **NEXT** | While the cycle runs: jump to the start of the next phase. **In STOP** (or at power-on with `partenza = pausa`): short press (on release) = run 2 cycles from the beginning of GIORNO, then everything off again; **held 3 s** = continuous cycle, like START. |
+| **NEXT** | While the cycle runs (continuous or the 2 cycles, also when paused): **STOP**, everything off (relays, strips, stars). Jumping to the next phase is still available from the web page. **In STOP** (or at power-on with `partenza = pausa`): short press (on release) = run 2 cycles from the beginning of GIORNO, then everything off again; **held 3 s** = continuous cycle, like START. |
 | **TEST** | Enter TEST mode, then step through 34 tests (with `[WIFI] abilitato` 1, 2 or 3 the first step shows the WiFi state: the IP address and `<nome>.local`, in access-point mode also the network name; `non collegato` with 1, `cerco la rete...` with 3 while it is still trying, `ESP non risponde` in access-point mode when the ESP8266 does not answer): each colour of each strip, the colours of STELLE_01 and of STELLE_02, everything together (the three strips full white, both star chains and all 16 relays on), then relays 1–16 one at a time, with their names if defined, and last the potentiometer: the display shows live the A0 reading, its position in the `pot_min..pot_max` travel and the cycle length it selects. The cycle time is frozen while in TEST. |
 | **Potentiometer** | Selects one of the three cycle lengths; the change is applied once the knob settles. |
 

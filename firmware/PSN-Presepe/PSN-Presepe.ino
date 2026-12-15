@@ -3923,14 +3923,14 @@ void loop() {
     }
   }
 
-  // AVANTI: in marcia (premuto) = fase successiva. In STOP: breve (al rilascio) = 2 cicli e poi
+  // AVANTI: durante il ciclo (continuo o 2 cicli, anche in pausa) = STOP, tutto spento. In STOP: breve (al rilascio) = 2 cicli e poi
   // di nuovo STOP; tenuto 3 s = ciclo continuo.
   static bool nextGiu = false, nextLungo = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
                       lastNextRead, stableNext, dbNextMs)) {
     if (fermo) { nextGiu = true; nextLungo = false; nextGiuMs = millis(); }
-    else if (!testInCorso) faseAvanti();
+    else if (!testInCorso) fermaPresepe();
   }
   if (nextGiu) {
     if (stableNext == HIGH) {                          // rilasciato

@@ -94,7 +94,7 @@ Tutto il contenuto di `hardware/rev-d/kicad/`, `manufacturing/` (tranne la carte
 | **STELLE_01** | catena WS2811 12 V su D5 (50 pixel di default) | Stelle casuali che compaiono al crepuscolo, scintillano una per una di notte e svaniscono all'alba |
 | **STELLE_02** | catena WS2811 12 V su D8 (50 pixel di default) | Come STELLE_01, con i suoi valori: una seconda zona del cielo |
 | **Relè 1–16** | Omron G5Q-1, contatti puliti COM/NO/NC | Si accendono e spengono in punti programmabili di ogni fase |
-| **Comandi** | pulsanti START/STOP, AVANTI (NEXT), TEST, potenziometro velocità | Pausa/ripresa, salto alla fase successiva, test delle uscite, scelta di 1 fra 3 durate del ciclo |
+| **Comandi** | pulsanti START/STOP, AVANTI (NEXT), TEST, potenziometro velocità | Pausa/ripresa, avvio e STOP, test delle uscite, scelta di 1 fra 3 durate del ciclo |
 | **OLED** | SSD1306 0,96" 128×64 I2C | Fase, avanzamento, durata del ciclo, stato SD, passi di test (opzionale) |
 | **Buzzer** | buzzer passivo piezo o magnetico | Bip dei tasti e melodia all'avvio (opzionale) |
 | **microSD** | slot push-push sul bordo della scheda | `PRESEPE.INI` con tutti i parametri; senza scheda si usano i valori di default |
@@ -446,7 +446,7 @@ Con la scheda montata i DIP switch restano sotto lo shield: fai C1–C3 con la s
 | Pulsante | Azione |
 |---|---|
 | **START/STOP** | Pressione breve (al rilascio): pausa o ripresa; riparte esattamente da dove si era fermato. In modalità TEST, esce dal TEST. **Tenuto 2 s: STOP**: tutto spento (relè, anche quelli forzati con `forzaN = on`, strisce, le due catene di stelle); l'OLED mostra `STOP` e TEST è ignorato. Una pressione breve in STOP è **PLAY**: il ciclo riparte dall'inizio del GIORNO, a ciclo continuo. Pensato per le cerimonie. |
-| **AVANTI (NEXT)** | Durante il ciclo: salta all'inizio della fase successiva. **In STOP** (o all'accensione con `partenza = pausa`): pressione breve (al rilascio) = fa 2 cicli dall'inizio del GIORNO e poi torna tutto spento; **tenuto 3 s** = ciclo continuo, come START. |
+| **AVANTI (NEXT)** | Durante il ciclo (continuo o dei 2 cicli, anche in pausa): **STOP**, tutto spento (relè, strisce, stelle). Il salto alla fase successiva resta dalla pagina web. **In STOP** (o all'accensione con `partenza = pausa`): pressione breve (al rilascio) = fa 2 cicli dall'inizio del GIORNO e poi torna tutto spento; **tenuto 3 s** = ciclo continuo, come START. |
 | **TEST** | Entra in modalità TEST, poi scorre 34 prove (con `[WIFI] abilitato` 1, 2 o 3 la prima schermata mostra lo stato del WiFi: indirizzo IP e `<nome>.local`, in modo access point anche il nome della rete; `non collegato` con 1, `cerco la rete...` con 3 mentre sta ancora provando, `ESP non risponde` in modo access point quando l'ESP8266 non risponde): ogni colore di ogni striscia, i colori di STELLE_01 e di STELLE_02, tutto insieme (le tre strisce in bianco pieno, le due catene di stelle e tutti i 16 relè accesi), poi i relè 1–16 uno alla volta, con il loro nome se definito, e per ultimo il potenziometro: il display mostra dal vivo la lettura di A0, la sua posizione nella corsa `pot_min..pot_max` e la durata del ciclo che sceglie. Durante il TEST il tempo del ciclo è fermo. |
 | **Potenziometro** | Sceglie una delle tre durate del ciclo; la modifica vale quando la manopola si ferma. |
 
