@@ -3972,12 +3972,13 @@ void loop() {
   // AVANTI: in STOP breve (al rilascio) = 2 cicli e poi di nuovo STOP; tenuto 3 s = ciclo
   // continuo. Durante il ciclo (continuo o 2 cicli, anche in pausa) breve (al rilascio) = STOP,
   // tutto spento. Nel ciclo continuo tenuto 5 s (o, se il ciclo e' appena partito con la stessa
-  // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore.
-  static bool nextGiu = false, nextLungo = false, nextDaStop = false;
+  // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore. Con lo
+  // spegnimento a tempo gia' attivo, tenuto 5 s = STOP subito.
+  static bool nextGiu = false, nextLungo = false, nextDaStop = false, nextConTimer = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
                       lastNextRead, stableNext, dbNextMs)) {
-    if (fermo || !testInCorso) { nextGiu = true; nextLungo = false; nextDaStop = fermo; nextGiuMs = millis(); }
+    if (fermo || !testInCorso) { nextGiu = true; nextLungo = false; nextDaStop = fermo; nextConTimer = timerContinuo; nextGiuMs = millis(); }
   }
   if (nextGiu) {
     unsigned long tenuto = millis() - nextGiuMs;
@@ -3986,6 +3987,10 @@ void loop() {
       if (!nextLungo) { if (fermo) avviaPresepe(CICLI_AVANTI); else if (!testInCorso) fermaPresepe(); }
     } else if (fermo) {
       if (!nextLungo && tenuto >= AVANTI_CONTINUO_MS) { nextLungo = true; avviaPresepe(0); }
+    } else if (!nextLungo && !testInCorso && nextConTimer && timerContinuo && tenuto >= AVANTI_TIMER_MS) {
+      nextLungo = true;                                // STOP subito, il rilascio non fa altro
+      Serial.println(F("AVANTI 5 s con spegnimento a tempo: STOP"));
+      fermaPresepe();
     } else if (!testInCorso && !cicliDaFare && !lampeggioConferma && !timerContinuo &&
                tenuto >= (nextDaStop ? AVANTI_CONTINUO_MS : 0UL) + AVANTI_TIMER_MS) {
       nextLungo = true;                                // il rilascio non fa altro
