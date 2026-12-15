@@ -113,7 +113,7 @@ const uint8_t OLED_H = 64;
 Adafruit_SSD1306 display(OLED_W, OLED_H, &Wire, -1);
 bool oledPresente = false;
 unsigned long oledPopupFino = 0;
-enum OledPopup : uint8_t { OLED_NESSUNO, OLED_PAUSA, OLED_RIPRESA, OLED_AVANTI, OLED_TEST, OLED_VELOCITA, OLED_PLAY, OLED_TIMER };
+enum OledPopup : uint8_t { OLED_NESSUNO, OLED_PAUSA, OLED_RIPRESA, OLED_AVANTI, OLED_TEST, OLED_VELOCITA, OLED_PLAY, OLED_TIMER, OLED_PIU30 };
 OledPopup oledPopup = OLED_NESSUNO;
 int ultimoPotOled = -1;
 int potRawOled = 0;
@@ -1163,9 +1163,11 @@ void avviaPresepe(uint8_t cicli = 0);
 #define LAMPO_ACCESO_MS    1000UL
 #define LAMPO_PERIODO_MS   1500UL
 #define LAMPI_CONFERMA     3
+#define LAMPI_AGGIUNTA     5
+#define AGGIUNTA_MS        (30UL * 60UL * 1000UL)
 #define SPEGNI_CONTINUO_MS (2UL * 60UL * 60UL * 1000UL)
 extern bool lampeggioConferma, timerContinuo;
-extern unsigned long timerContinuoMs;
+extern unsigned long timerFineMs;
 extern uint8_t cicliDaFare, cicliFatti;
 void oledAngoloSpegnimento();
 void mostraOledStop();
@@ -1897,6 +1899,7 @@ void aggiornaOled(unsigned long durata, float p) {
       case OLED_TEST: display.print(F("TEST")); break;
       case OLED_VELOCITA: display.print(F("VELOCITA")); break;
       case OLED_TIMER: display.print(F("2 ORE")); break;
+      case OLED_PIU30: display.print(F("+30 MIN")); break;
       default: break;
     }
     display.setTextSize(1);
@@ -1910,7 +1913,7 @@ void aggiornaOled(unsigned long durata, float p) {
       display.print(F("Test uscite in corso"));
     } else if (oledPopup==OLED_PLAY) {
       display.print(F("Ciclo dall'inizio"));
-    } else if (oledPopup==OLED_TIMER) {
+    } else if (oledPopup==OLED_TIMER || oledPopup==OLED_PIU30) {
       display.print(F("Spegnimento a tempo"));
     } else {
       display.print(running ? F("Ciclo in esecuzione") : F("Ciclo fermo"));
@@ -1939,8 +1942,8 @@ void aggiornaOled(unsigned long durata, float p) {
 void oledAngoloSpegnimento() {
   char s[12];
   if (timerContinuo) {
-    unsigned long trascorso = millis() - timerContinuoMs;
-    unsigned long resto = trascorso < SPEGNI_CONTINUO_MS ? SPEGNI_CONTINUO_MS - trascorso : 0UL;
+    long mancano = (long)(timerFineMs - millis());
+    unsigned long resto = mancano > 0 ? (unsigned long)mancano : 0UL;
     unsigned long sec = (resto + 999UL) / 1000UL;
     if (sec < 60UL) snprintf(s, sizeof s, "OFF 0:%02lus", sec);
     else { unsigned long min = (sec + 59UL) / 60UL; snprintf(s, sizeof s, "OFF %lu:%02lu", min / 60UL, min % 60UL); }
@@ -2274,15 +2277,27 @@ void spegniRele() {
 // rele' forzati con forzaN = on, e resta cosi' finche' non arriva PLAY.
 // Spegnimento a tempo del ciclo continuo: AVANTI tenuto altri 5 s mentre il ciclo continuo
 // va -> 3 lampi bianchi delle strisce (1 s accese, 0,5 s spente) come conferma, poi dopo
-// 2 ore il presepe va in STOP come alla fine dei 2 cicli. STOP e PLAY lo annullano.
+// 2 ore il presepe va in STOP come alla fine dei 2 cicli. Con lo spegnimento gia' attivo,
+// AVANTI tenuto 5 s aggiunge 30 minuti (conferma: 5 lampi). STOP e PLAY lo annullano.
 bool lampeggioConferma = false, timerContinuo = false;
-unsigned long lampeggioMs = 0, timerContinuoMs = 0;
+uint8_t lampiDaFare = 0;
+unsigned long lampeggioMs = 0, timerFineMs = 0;
+
+void avviaLampi(uint8_t n, OledPopup popup) {
+  lampeggioConferma = true; lampiDaFare = n; lampeggioMs = millis();
+  buzzerBeep();
+  if (oledPresente) { oledPopup = popup; oledPopupFino = millis() + n * LAMPO_PERIODO_MS; }
+}
 
 void avviaTimerContinuo() {
-  lampeggioConferma = true; lampeggioMs = millis();
-  buzzerBeep();
-  if (oledPresente) { oledPopup = OLED_TIMER; oledPopupFino = millis() + LAMPI_CONFERMA * LAMPO_PERIODO_MS; }
+  avviaLampi(LAMPI_CONFERMA, OLED_TIMER);
   Serial.println(F("AVANTI 5 s: spegnimento automatico fra 2 ore (dopo 3 lampi)"));
+}
+
+void aggiungiMezzora() {
+  timerFineMs += AGGIUNTA_MS;
+  avviaLampi(LAMPI_AGGIUNTA, OLED_PIU30);
+  Serial.println(F("AVANTI 5 s: +30 minuti allo spegnimento automatico"));
 }
 
 void fermaPresepe() {
@@ -3973,7 +3988,7 @@ void loop() {
   // continuo. Durante il ciclo (continuo o 2 cicli, anche in pausa) breve (al rilascio) = STOP,
   // tutto spento. Nel ciclo continuo tenuto 5 s (o, se il ciclo e' appena partito con la stessa
   // pressione, 3 + 5 s) = 3 lampi bianchi e spegnimento automatico dopo 2 ore. Con lo
-  // spegnimento a tempo gia' attivo, tenuto 5 s = STOP subito.
+  // spegnimento a tempo gia' attivo, tenuto 5 s = +30 minuti (5 lampi).
   static bool nextGiu = false, nextLungo = false, nextDaStop = false, nextConTimer = false;
   static unsigned long nextGiuMs = 0;
   if (pulsantePremuto(PIN_NEXT,
@@ -3987,10 +4002,10 @@ void loop() {
       if (!nextLungo) { if (fermo) avviaPresepe(CICLI_AVANTI); else if (!testInCorso) fermaPresepe(); }
     } else if (fermo) {
       if (!nextLungo && tenuto >= AVANTI_CONTINUO_MS) { nextLungo = true; avviaPresepe(0); }
-    } else if (!nextLungo && !testInCorso && nextConTimer && timerContinuo && tenuto >= AVANTI_TIMER_MS) {
-      nextLungo = true;                                // STOP subito, il rilascio non fa altro
-      Serial.println(F("AVANTI 5 s con spegnimento a tempo: STOP"));
-      fermaPresepe();
+    } else if (!nextLungo && !testInCorso && nextConTimer && timerContinuo && !lampeggioConferma &&
+               tenuto >= AVANTI_TIMER_MS) {
+      nextLungo = true;                                // il rilascio non fa altro
+      aggiungiMezzora();
     } else if (!testInCorso && !cicliDaFare && !lampeggioConferma && !timerContinuo &&
                tenuto >= (nextDaStop ? AVANTI_CONTINUO_MS : 0UL) + AVANTI_TIMER_MS) {
       nextLungo = true;                                // il rilascio non fa altro
@@ -4085,18 +4100,22 @@ void loop() {
       ultimaPCicli = p;
     }
     // Ciclo continuo con spegnimento a tempo: dopo 2 ore STOP, come alla fine dei 2 cicli
-    if (timerContinuo && millis() - timerContinuoMs >= SPEGNI_CONTINUO_MS) {
-      Serial.println(F("Passate 2 ore di ciclo continuo: STOP"));
+    if (timerContinuo && (long)(millis() - timerFineMs) >= 0) {
+      Serial.println(F("Spegnimento automatico del ciclo continuo: STOP"));
       fermaPresepe();
       return;
     }
     aggiornaScena(p);
     // Conferma dello spegnimento a tempo: 3 lampi bianchi sopra la scena, poi parte il conto
+    // (5 lampi per i +30 minuti, che sono gia' aggiunti)
     if (lampeggioConferma) {
       unsigned long t = millis() - lampeggioMs;
-      if (t >= LAMPI_CONFERMA * LAMPO_PERIODO_MS) {
-        lampeggioConferma = false; timerContinuo = true; timerContinuoMs = millis();
-        Serial.println(F("Spegnimento automatico attivo: STOP fra 2 ore"));
+      if (t >= lampiDaFare * LAMPO_PERIODO_MS) {
+        lampeggioConferma = false;
+        if (!timerContinuo) {                          // prima attivazione: parte il conto
+          timerContinuo = true; timerFineMs = millis() + SPEGNI_CONTINUO_MS;
+          Serial.println(F("Spegnimento automatico attivo: STOP fra 2 ore"));
+        }
       } else {
         uint8_t v = (t % LAMPO_PERIODO_MS) < LAMPO_ACCESO_MS ? 255 : 0;
         setCielo(v, v, v); setTramonto(v, v, v); setAlba(v, v, v);
